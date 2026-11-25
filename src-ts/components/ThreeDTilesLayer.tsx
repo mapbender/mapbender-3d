@@ -22,7 +22,7 @@ const deckColor = (color: RGBColor, alpha: number): Color => [
 export default function BuildingTilesLayer({ source, onStatus }: Props) {
 
   const [colorVersion, setColorVersion] = useState(0);
-  const [featureInfoActive, setFeatureInfoActive] = useState(false);
+  const [featureInfoActive, setFeatureInfoActive] = useState(true); //TODO: recieve an initial message when starting the 3d app
   const postMessage = usePostMessage();
   const selectedRef = useRef<string | null>(null);
   const [selectedProps, setSelectedProps] = useState<Record<
@@ -30,7 +30,15 @@ export default function BuildingTilesLayer({ source, onStatus }: Props) {
     unknown
   > | null>(null);
 
-  useMessage(MESSAGE_TYPES.UPDATE_FEATUREINFO_STATE, setFeatureInfoActive);
+  useMessage(MESSAGE_TYPES.UPDATE_FEATUREINFO_STATE, (active) => {
+    //console.log("[3DView] UPDATE_FEATUREINFO_STATE", active);
+    setFeatureInfoActive(active === true);
+    if (active !== true) {
+      selectedRef.current = null;
+      setSelectedProps(null);
+      setColorVersion((version) => version + 1);
+    }
+  });
 
   const getFeatureColor = useCallback(
     (featureId: number, tile: Tile3D): Color => {
@@ -42,9 +50,7 @@ export default function BuildingTilesLayer({ source, onStatus }: Props) {
   );
 
   const onClick = useCallback((info: unknown) => {
-
-    if (!featureInfoActive) return;
-
+    if (featureInfoActive !== true) return;
 
     const pickInfo = info as Enhanced3DTilePickingInfo;
     if (!pickInfo.picked) return;

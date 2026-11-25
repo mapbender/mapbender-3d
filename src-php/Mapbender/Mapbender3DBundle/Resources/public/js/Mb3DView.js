@@ -128,9 +128,10 @@
             }
             $(document).on('mapbender.activate-feature-info', this.activateFeatureInfoProxy);
             this.deActivateFeatureInfoProxy = (event, data) => {
+                this.onFeatureInfoCallback = null;
                 this._postToFrame(MESSAGE_TYPES.UPDATE_FEATUREINFO_STATE, false);
             }
-            $(document).on('mapbender.activate-feature-info', this.deActivateFeatureInfoProxy);
+            $(document).on('mapbender.deactivate-feature-info', this.deActivateFeatureInfoProxy);
         }
 
         _removeListeners() {
@@ -175,6 +176,8 @@
                 return;
             }
 
+            console.log('[Mapbender 3DView] Received iframe message:', data.type, data.payload);
+
             if (data.type === MESSAGE_TYPES.ERROR) {
                 const payload = data.payload;
                 if (!payload || typeof payload !== 'object' || Array.isArray(payload) ||
@@ -217,18 +220,16 @@
                 const coordsTransformed = Mapbender.mapEngine.transformCoordinate({
                     x: payload.click[0],
                     y: payload.click[1]
-                }, 'EPSG:4326', this.map.model.getCurrentProjectionCode());
+                }, 'EPSG:4326', this.mbMap.model.getCurrentProjectionCode());
 
-                onFeatureInfoCallback(coordsTransformed.x, coordsTransformed.y);
+                this.onFeatureInfoCallback(coordsTransformed.x, coordsTransformed.y);
 
                 const info = payload.info;
-                for (const source of info) {
-                    const sourceId = source.layer_id;
-                    const properties = source.properties;
-                    console.log('Showing Feature Info for source:', sourceId, 'with properties:', properties);
-                    // TODO: finish the implementation to show feature info in the Mapbender application
-                    const sourceElement = Mapbender.Model.getSourceById(sourceId);
-                }
+                const sourceId = info.layer_id;
+                const properties = info.properties;
+                console.log('Recived Feature Info: SourceId: ', sourceId, 'with properties:', properties);
+                // TODO: finish the implementation to show feature info in the Mapbender application
+                const sourceElement = Mapbender.Model.getSourceById(sourceId);
             }
 
         }
@@ -342,7 +343,7 @@
             frame.contentWindow.postMessage({
                 channel: CHANNEL,
                 type: type,
-                payload: payload || {}
+                payload: payload ?? {}
             }, window.location.origin);
         }
 

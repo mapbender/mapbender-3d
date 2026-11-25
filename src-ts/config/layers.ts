@@ -48,7 +48,6 @@ const loggedColorOutcomes = new WeakMap<BuildingStyle, Set<string>>();
 function logBuildingFeatureColor(
   style: BuildingStyle,
   properties: Record<string, unknown> | undefined,
-  selectedId: string | null,
   result: FeatureColor,
   reason: string,
 ): FeatureColor {
@@ -58,20 +57,6 @@ function logBuildingFeatureColor(
   if (!logged.has(outcome) && logged.size < 20) {
     logged.add(outcome);
     loggedColorOutcomes.set(style, logged);
-    console.info("[LOD2 feature color]", {
-      reason,
-      mappingProperty: style.mappingProperty,
-      mappingValue: surface,
-      mappingValueType: typeof surface,
-      lookupKey: surface == null ? null : String(surface),
-      configuredColorKeys: Object.keys(style.mapValues),
-      buildingIdProperty: style.buildingIdProperty,
-      buildingId: properties?.[style.buildingIdProperty],
-      selectedId,
-      properties: properties ? { ...properties } : undefined,
-      result,
-      debugLimit: "First 20 distinct outcomes per style",
-    });
   }
   return result;
 }
@@ -82,18 +67,17 @@ export function getBuildingFeatureColor(
   selectedId: string | null,
 ): FeatureColor {
   if (selectedId !== null && String(properties?.[style.buildingIdProperty]) === selectedId) {
-    return logBuildingFeatureColor(style, properties, selectedId,
+    return logBuildingFeatureColor(style, properties,
       { color: style.selectionColor, alpha: style.selectionAlpha }, "selection");
   }
   const surface = properties?.[style.mappingProperty];
   if (surface !== undefined && surface !== null &&
     Object.prototype.hasOwnProperty.call(style.mapValues, String(surface))) {
-    return logBuildingFeatureColor(style, properties, selectedId,
-      style.mapValues[String(surface)], "matched");
+    return logBuildingFeatureColor(style, properties,       style.mapValues[String(surface)], "matched");
   }
   const reason = !properties ? "missing-feature-properties"
     : surface == null ? "missing-mapping-value" : "unmatched-mapping-value";
-  return logBuildingFeatureColor(style, properties, selectedId,
+  return logBuildingFeatureColor(style, properties,
     { color: style.defaultColor, alpha: style.defaultAlpha }, reason);
 }
 

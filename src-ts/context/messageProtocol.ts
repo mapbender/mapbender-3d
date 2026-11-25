@@ -83,6 +83,7 @@ export type BridgeMessage = {
 export const REPLAYABLE_MESSAGE_TYPES: readonly MessageType[] = [
   MESSAGE_TYPES.INIT_VIEW,
   MESSAGE_TYPES.UPDATE_LAYERTREE,
+  MESSAGE_TYPES.UPDATE_FEATUREINFO_STATE,
 ];
 
 const messageTypeValues = new Set<string>(Object.values(MESSAGE_TYPES));
