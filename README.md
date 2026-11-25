@@ -35,14 +35,15 @@ to colors, taken from the source mappings and the instance overrides.
 
 ```json
 {
-	"mappingProperty": "surface",
+	"mappingProperty": "type",
 	"buildingIdProperty": "gml_id",
 	"defaultColor": "rgb(170, 170, 170)",
 	"selectionColor": "rgba(91,154,227,1)",
 	"mapValues": {
-		"roofColor": "rgba(208,31,31,0.9)",
-		"wallColor": "rgba(190,180,191,1)",
-		"industrial": "#008800"
+		"residency": "rgba(208,31,31,0.9)",
+		"shop": "rgba(190,180,191,1)",
+		"industrial": "rgba(0, 136, 0, 1)", 
+        "mailOffice": "rgba(255, 255, 0, 1)" 
 	}
 }
 ```
@@ -52,9 +53,6 @@ Missing, null, or unmatched values use `defaultColor` (opaque gray
 `rgba(170,170,170,1)` if omitted). Selected buildings use `selectionColor`
 (`rgba(91,154,227,1)` if omitted), based on `buildingIdProperty`.
 
-Colors accept CSS RGB/hex values or RGB arrays. Alpha defaults to `1` unless
-embedded in the CSS color. Invalid colors or missing mandatory fields reject the
-configuration through the existing error notifications.
 
 ## Development - MapComponents
 

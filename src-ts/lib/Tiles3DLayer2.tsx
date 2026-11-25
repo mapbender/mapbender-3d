@@ -51,7 +51,14 @@ class FeatureMeshLayer<DataT = any> extends MeshLayer<DataT> {
     const shaders = super.getShaders();
     return {
       ...shaders,
-      fs: shaders.fs.replace('vColor * pbr_filterColor(vec4(0))', 'pbr_filterColor(vColor)'),
+      // Upstream reads vertex colors as vec3, dropping per-feature alpha.
+      vs: shaders.vs
+        .replace('in vec3 colors;', 'in vec4 colors;')
+        .replace('vColor = vec4(colors * instanceColors.rgb, instanceColors.a);', 'vColor = colors * instanceColors;'),
+      // Fully transparent features are discarded so they neither occlude nor get picked.
+      fs: shaders.fs
+        .replace('void main(void) {', 'void main(void) {\nif (vColor.a == 0.0) discard;')
+        .replace('vColor * pbr_filterColor(vec4(0))', 'pbr_filterColor(vColor)'),
     };
   }
 }

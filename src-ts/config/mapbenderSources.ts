@@ -1,16 +1,18 @@
 import { isRecord } from "./layers";
 import { parseColor } from "../utils/parseColor";
 
-const DEFAULT_COLOR = "rgba(170,170,170,1)";
-const DEFAULT_SELECTION_COLOR = "rgba(91,154,227,1)";
+const DEFAULT_COLOR = "rgb(170,170,170)";
+const DEFAULT_SELECTION_COLOR = "rgb(91,154,227)";
 
 function normalizeBuildingStyle(value: unknown): unknown {
   const style = isRecord(value) ? value : {};
-  const selection = parseColor(style.selectionColor ?? DEFAULT_SELECTION_COLOR, undefined);
-  const fallback = parseColor(style.defaultColor ?? DEFAULT_COLOR, undefined);
+  const selection = parseColor(style.selectionColor ?? DEFAULT_SELECTION_COLOR, style.selectionAlpha);
+  const fallback = parseColor(style.defaultColor ?? DEFAULT_COLOR, style.defaultAlpha);
   const mapValues = isRecord(style.mapValues)
     ? Object.fromEntries(
-      Object.entries(style.mapValues).map(([key, color]) => [key, parseColor(color, undefined)]),
+      Object.entries(style.mapValues).map(([key, color]) => [key,
+        isRecord(color) ? parseColor(color.color, color.alpha) : parseColor(color, undefined),
+      ]),
     )
     : style.mapValues ?? {};
   return {
