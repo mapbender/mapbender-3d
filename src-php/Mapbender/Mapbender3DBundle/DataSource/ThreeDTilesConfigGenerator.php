@@ -60,15 +60,22 @@ class ThreeDTilesConfigGenerator extends SourceInstanceConfigGenerator
             $config['options']['buildingIdProperty'] = $source->getBuildingIdProperty();
 
             $mappingColors = [];
+            $selectionColor = null;
             $instanceMappingColors = $sourceInstance->getMappingColors() ?? [];
             foreach ($source->getMappings() as $mapping) {
                 $property = $mapping['property'];
                 $color = $instanceMappingColors[$property] ?? $mapping['value'];
+                // selectionColor is stored as a mapping entry but is not a mapping value
+                if ($property === 'selectionColor') {
+                    $selectionColor = $color;
+                    continue;
+                }
                 $mappingColors[$property] = $color;
             }
 
             $config['options']['style'] = [
                 'defaultColor' => $sourceInstance->getDefaultColor() ?? $source->getDefaultColor(),
+                'selectionColor' => $selectionColor,
                 'mappingColors' => $mappingColors,
             ];
         }

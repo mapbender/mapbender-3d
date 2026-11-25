@@ -62,7 +62,10 @@ class ThreeDTilesSource extends Mapbender.Source {
             json.style = {
                 mappingProperty: this.options.mappingProperty,
                 buildingIdProperty: this.options.buildingIdProperty,
-            }
+                defaultColor: this.options.style?.defaultColor,
+                selectionColor: this.options.style?.selectionColor ?? undefined,
+                mapValues: { ...(this.options.style?.mappingColors || {}) },
+            };
         }
 
         return json;

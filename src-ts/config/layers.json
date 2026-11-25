@@ -8,11 +8,14 @@
       "visible": true,
       "opacity": 1,
       "style": {
-        "surfaceProperty": "surface",
+        "mappingProperty": "surface",
         "buildingIdProperty": "gml_id",
-        "roofColor": [255, 80, 80],
-        "wallColor": [170, 170, 170],
-        "selectionColor": [91, 154, 227]
+        "defaultColor": [170, 170, 170],
+        "selectionColor": [91, 154, 227],
+        "mapValues": {
+          "roofColor": [255, 80, 80],
+          "wallColor": [170, 170, 170]
+        }
       }
     },
     {

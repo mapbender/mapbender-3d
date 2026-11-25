@@ -1,29 +1,26 @@
 import { isRecord } from "./layers";
 import { parseColor } from "../utils/parseColor";
 
-const reservedStyleKeys = new Set([
-  "surfaceProperty", "buildingIdProperty", "selectionColor",
-  "selectionAlpha", "roofAlpha", "wallAlpha",
-]);
+const DEFAULT_COLOR = "rgba(170,170,170,1)";
+const DEFAULT_SELECTION_COLOR = "rgba(91,154,227,1)";
 
 function normalizeBuildingStyle(value: unknown): unknown {
   const style = isRecord(value) ? value : {};
-  const selection = parseColor(style.selectionColor, style.selectionAlpha);
-  const surfaceColors = Object.fromEntries(
-    Object.entries(style)
-      .filter(([key]) => !reservedStyleKeys.has(key))
-      .map(([key, color]) => {
-        const alpha = key === "roofColor" ? style.roofAlpha
-          : key === "wallColor" ? style.wallAlpha : undefined;
-        return [key, parseColor(color, alpha)];
-      }),
-  );
+  const selection = parseColor(style.selectionColor ?? DEFAULT_SELECTION_COLOR, undefined);
+  const fallback = parseColor(style.defaultColor ?? DEFAULT_COLOR, undefined);
+  const mapValues = isRecord(style.mapValues)
+    ? Object.fromEntries(
+      Object.entries(style.mapValues).map(([key, color]) => [key, parseColor(color, undefined)]),
+    )
+    : style.mapValues ?? {};
   return {
-    surfaceProperty: style.surfaceProperty,
+    mappingProperty: style.mappingProperty,
     buildingIdProperty: style.buildingIdProperty,
     selectionColor: selection.color,
     selectionAlpha: selection.alpha,
-    surfaceColors,
+    defaultColor: fallback.color,
+    defaultAlpha: fallback.alpha,
+    mapValues,
   };
 }
 

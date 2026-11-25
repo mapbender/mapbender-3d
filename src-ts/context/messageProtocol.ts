@@ -29,13 +29,11 @@ export type MapbenderSourcePayload = {
   url: string;
   opacity: number;
   style?: {
-    surfaceProperty: string;
+    mappingProperty: string;
     buildingIdProperty: string;
-    selectionColor: string | RGBColor;
-    selectionAlpha?: number;
-    roofAlpha?: number;
-    wallAlpha?: number;
-    [key: string]: string | RGBColor | number |undefined;
+    defaultColor?: string | RGBColor;
+    selectionColor?: string | RGBColor;
+    mapValues?: Record<string, string | RGBColor>;
   };
   pointSize?: number;
 };
