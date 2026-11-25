@@ -1,6 +1,32 @@
 import { isRecord } from "./layers";
 import { parseColor } from "../utils/parseColor";
 
+const reservedStyleKeys = new Set([
+  "surfaceProperty", "buildingIdProperty", "selectionColor",
+  "selectionAlpha", "roofAlpha", "wallAlpha",
+]);
+
+function normalizeBuildingStyle(value: unknown): unknown {
+  const style = isRecord(value) ? value : {};
+  const selection = parseColor(style.selectionColor, style.selectionAlpha);
+  const surfaceColors = Object.fromEntries(
+    Object.entries(style)
+      .filter(([key]) => !reservedStyleKeys.has(key))
+      .map(([key, color]) => {
+        const alpha = key === "roofColor" ? style.roofAlpha
+          : key === "wallColor" ? style.wallAlpha : undefined;
+        return [key, parseColor(color, alpha)];
+      }),
+  );
+  return {
+    surfaceProperty: style.surfaceProperty,
+    buildingIdProperty: style.buildingIdProperty,
+    selectionColor: selection.color,
+    selectionAlpha: selection.alpha,
+    surfaceColors,
+  };
+}
+
 export default function mapMapbenderSources(payload: unknown): unknown {
   if (!Array.isArray(payload)) return payload;
 
@@ -19,23 +45,10 @@ export default function mapMapbenderSources(payload: unknown): unknown {
     };
 
     if (candidate.variant === "lod2") {
-      const style = isRecord(candidate.style) ? candidate.style : {};
-      const roof = parseColor(style.roofColor, style.roofAlpha);
-      const wall = parseColor(style.wallColor, style.wallAlpha);
-      const selection = parseColor(style.selectionColor, style.selectionAlpha);
       layers.push({
         ...base,
         type: "LOD2",
-        style: {
-          surfaceProperty: style.surfaceProperty,
-          buildingIdProperty: style.buildingIdProperty,
-          roofColor: roof.color,
-          roofAlpha: roof.alpha,
-          wallColor: wall.color,
-          wallAlpha: wall.alpha,
-          selectionColor: selection.color,
-          selectionAlpha: selection.alpha,
-        },
+        style: normalizeBuildingStyle(candidate.style),
       });
     } else if (candidate.variant === "textured_mesh") {
       layers.push({ ...base, type: "textured_mesh" });

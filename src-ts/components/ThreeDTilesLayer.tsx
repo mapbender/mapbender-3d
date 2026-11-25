@@ -6,6 +6,7 @@ import type { Color } from "@deck.gl/core";
 import { Box, Typography, Divider, Paper } from "@mui/material";
 import { useMessage, usePostMessage } from "../context/MessageContext";
 import { MESSAGE_TYPES } from "../context/messageProtocol";
+import { getBuildingFeatureColor } from "../config/layers";
 import type { BuildingSource, RGBColor } from "../config/layers";
 import type { LayerStatusHandler } from "./ConfiguredTilesLayers";
 
@@ -34,16 +35,8 @@ export default function BuildingTilesLayer({ source, onStatus }: Props) {
   const getFeatureColor = useCallback(
     (featureId: number, tile: Tile3D): Color => {
       const props = tile.content?.propertyTable?.[featureId];
-      const gmlId = props?.[source.style.buildingIdProperty];
-      const surface = String(props?.[source.style.surfaceProperty] ?? "").toLowerCase();
-
-      if (selectedRef.current && String(gmlId) === selectedRef.current) {
-        return deckColor(source.style.selectionColor, source.style.selectionAlpha);
-      }
-      if (surface === "roof") {
-        return deckColor(source.style.roofColor, source.style.roofAlpha);
-      }
-      return deckColor(source.style.wallColor, source.style.wallAlpha);
+      const { color, alpha } = getBuildingFeatureColor(source.style, props, selectedRef.current);
+      return deckColor(color, alpha);
     },
     [source.style],
   );

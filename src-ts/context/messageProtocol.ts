@@ -1,3 +1,5 @@
+import type { RGBColor } from "../config/layers";
+
 export const MESSAGE_CHANNEL = "mb-3dview";
 
 export const MESSAGE_TYPES = {
@@ -29,9 +31,11 @@ export type MapbenderSourcePayload = {
   style?: {
     surfaceProperty: string;
     buildingIdProperty: string;
-    roofColor: string;
-    wallColor: string;
-    selectionColor: string;
+    selectionColor: string | RGBColor;
+    selectionAlpha?: number;
+    roofAlpha?: number;
+    wallAlpha?: number;
+    [key: string]: string | RGBColor | number |undefined;
   };
   pointSize?: number;
 };

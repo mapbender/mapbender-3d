@@ -27,6 +27,42 @@ The iframe has no layer configuration editor and starts with an empty layer conf
 Mapbender sends its sources. Configuration and tileset loading errors are sent to the same-origin
 parent and displayed through Mapbender's error notifications. 
 
+### LOD2 Styles
+
+The viewer accepts a flat `style` object for `lod2` sources. `surfaceProperty`,
+`buildingIdProperty`, and `selectionColor` are mandatory; Mapbender must provide
+them or its defaults. Every other key defines a color for a property value,
+except the reserved legacy alpha fields `selectionAlpha`, `roofAlpha`, and
+`wallAlpha`.
+
+```json
+{
+	"surfaceProperty": "surface",
+	"buildingIdProperty": "gml_id",
+	"roofColor": "rgba(208,31,31,0.9)",
+	"wallColor": "rgba(190,180,191,1)",
+	"industrial": "#008800",
+	"selectionColor": "rgba(91,154,227,1)"
+}
+```
+
+Keys match the value of `surfaceProperty` exactly and case-sensitively. In this
+example, `surface: "roofColor"` uses the red color; `surface: "roof"` does not.
+There is no required `Color` suffix: `surface: "industrial"` uses green.
+Missing, null, or unmatched values use opaque gray (`rgba(170,170,170,1)`),
+including when no category colors are configured. Selected buildings use
+`selectionColor` instead, based on `buildingIdProperty`.
+
+Colors accept CSS RGB/hex values or RGB arrays. Alpha defaults to `1`; embedded
+CSS alpha takes precedence over the legacy alpha fields. Invalid colors or
+missing mandatory fields reject the configuration through the existing error
+notifications. The flat input is normalized into an internal lookup so a future
+nested input format can be handled without changing rendering.
+
+This support is viewer-only. Mapbender's configuration UI and source serializer
+are unchanged; arbitrary category entries must be supplied in the incoming
+style object.
+
 ## Development - MapComponents
 
 ```bash
