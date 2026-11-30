@@ -157,6 +157,6 @@ class ThreeDTilesSource extends Source
 
     public function getVersion(): ?string
     {
-        return "-";
+        return $this->getVariant()->value;
     }
 }
