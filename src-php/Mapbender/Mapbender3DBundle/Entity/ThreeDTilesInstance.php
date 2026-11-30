@@ -29,8 +29,8 @@ class ThreeDTilesInstance extends SourceInstance
     #[ORM\Column(name: 'default_color', type: 'string', nullable: true)]
     protected ?string $defaultColor = null;
 
-    #[ORM\Column(name: 'mapping_colors', type: 'json', nullable: true)]
-    protected ?array $mappingColors = null;
+    #[ORM\Column(name: 'mappings', type: 'json', nullable: true)]
+    protected ?array $mappings = null;
 
     #[ORM\Column(name: 'point_size', type: 'integer', nullable: true)]
     protected ?int $pointSize = null;
@@ -100,14 +100,14 @@ class ThreeDTilesInstance extends SourceInstance
         $this->defaultColor = $defaultColor;
     }
 
-    public function getMappingColors(): array
+    public function getMappings(): array
     {
-        return $this->mappingColors ?? [];
+        return $this->mappings ?? [];
     }
 
-    public function setMappingColors(?array $mappingColors): void
+    public function setMappings(?array $mappings): void
     {
-        $this->mappingColors = $mappingColors;
+        $this->mappings = $mappings;
     }
 
     public function getPointSize(): ?int

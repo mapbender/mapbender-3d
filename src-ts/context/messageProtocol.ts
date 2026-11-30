@@ -19,6 +19,7 @@ export type ViewPayload = {
   pitch?: number;
 };
 
+
 export type MapbenderSourcePayload = {
   id: string | number;
   name: string;
@@ -27,11 +28,11 @@ export type MapbenderSourcePayload = {
   url: string;
   opacity: number;
   style?: {
-    surfaceProperty: string;
+    mappingProperty: string;
     buildingIdProperty: string;
-    roofColor: string;
-    wallColor: string;
-    selectionColor: string;
+    defaultColor: string;
+    // Mappings from property values to colors, e.g. { "wallColor": "#ff0000", "selectionColor": "rgba(200, 100, 400, 0.4)" }
+    mappings: Record<string, string>;
   };
   pointSize?: number;
 };
