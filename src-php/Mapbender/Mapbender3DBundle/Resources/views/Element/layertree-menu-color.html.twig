@@ -1,0 +1,12 @@
+{% if 'color' in configuration.menu %}
+    <div class="layer-control-color mb-3 mt-4 hidden" data-menu-action="color">
+        <template class="-js-color-template">
+            <label class="row align-items-center mb-3 -js-color-row">
+                <span class="col-6 -js-color-label"></span>
+                <span class="col-6">
+                    <input type="text" class="form-control -js-init-colorpicker -js-color-input"/>
+                </span>
+            </label>
+        </template>
+    </div>
+{% endif %}

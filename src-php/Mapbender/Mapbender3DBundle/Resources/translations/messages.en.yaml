@@ -1,4 +1,7 @@
 mapbender.3d:
+    layertree:
+        menu:
+            color: Custom color selection
     element:
         title: 3D Viewer
         description: 3D-View as an overlay to the 2d map with synchronisation.

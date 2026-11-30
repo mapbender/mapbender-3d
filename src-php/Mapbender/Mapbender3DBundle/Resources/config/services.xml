@@ -7,6 +7,10 @@
         <parameter key="mapbender.source.threed_tiles.class">Mapbender\Mapbender3DBundle\DataSource\ThreeDTilesDataSource</parameter>
     </parameters>
     <services>
+        <service id="mapbender.3d.layertree.color_menu_options_provider"
+                 class="Mapbender\Mapbender3DBundle\Component\ColorMenuOptionsProvider">
+            <tag name="mapbender.layertree.menu_item_provider" />
+        </service>
         <service id="mapbender.source.threed_tiles" class="%mapbender.source.threed_tiles.class%">
             <tag name="mapbender.datasource" />
             <argument type="service" id="mapbender.source.threed_tiles.config_generator" />

@@ -23,6 +23,12 @@ class ThreeDTilesSourceLayer extends Mapbender.SourceLayer {
     getLegend(forPrint) {
         return null;
     }
+
+    getSupportedMenuOptions() {
+        const options = super.getSupportedMenuOptions();
+        options.push('color');
+        return options;
+    }
 }
 
 
