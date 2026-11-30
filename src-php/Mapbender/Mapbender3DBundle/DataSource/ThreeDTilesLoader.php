@@ -5,7 +5,6 @@ namespace Mapbender\Mapbender3DBundle\DataSource;
 use Doctrine\ORM\EntityManagerInterface;
 use Mapbender\Component\Transport\HttpTransportInterface;
 use Mapbender\CoreBundle\Component\Source\SourceLoader;
-use Mapbender\CoreBundle\Component\Source\StyleableSourceLoaderInterface;
 use Mapbender\CoreBundle\Entity\Source;
 use Mapbender\Exception\Loader\ServerResponseErrorException;
 use Mapbender\Mapbender3DBundle\DataSource\Type\ThreeDTilesSourceType;
@@ -51,6 +50,7 @@ class ThreeDTilesLoader extends SourceLoader
         /** @var ThreeDTilesSource|array $formData */
         $url = is_array($formData) ? $formData['jsonUrl'] : $formData->getJsonUrl();
         $url = rtrim((string)$url, '/');
+        $title = is_array($formData) ? $formData['title'] : $formData->getTitle();
 
         $response = $this->httpTransport->getUrl($url);
 
@@ -65,7 +65,7 @@ class ThreeDTilesLoader extends SourceLoader
         }
 
         $source->setJsonUrl($url);
-        $source->setTitle($json['title'] ?? basename($url, '.json'));
+        $source->setTitle($title ?? $json['title'] ?? basename($url, '.json'));
         $source->setDescription($json['description'] ?? '');
         $variant = is_array($formData)
             ? $formData['variant'] ?? $source->getVariant()

@@ -10,6 +10,8 @@ mapbender.3d:
     3dtiles:
         no-layers: No layers available for this source.
         admin:
+          name: Name
+          name_help: If unset, the name will be auto-generated from the filename of the 3D-Tiles-JSON
           json_url: URL to 3D-Tiles-JSON
           variant: Variant
           mapping_property: Mapping Property

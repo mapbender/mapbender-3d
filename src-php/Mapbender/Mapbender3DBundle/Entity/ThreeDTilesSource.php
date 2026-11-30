@@ -150,6 +150,12 @@ class ThreeDTilesSource extends Source
         return [];
     }
 
+    public function setTitle(?string $title): Source
+    {
+        $this->title = $title;
+        return $this;
+    }
+
     public function getDisplayUrl(): ?string
     {
         return $this->jsonUrl;
