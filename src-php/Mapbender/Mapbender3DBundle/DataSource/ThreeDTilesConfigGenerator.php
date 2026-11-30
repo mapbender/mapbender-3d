@@ -29,8 +29,7 @@ class ThreeDTilesConfigGenerator extends SourceInstanceConfigGenerator
                 '@Mapbender3DBundle/Resources/public/js/three_d_tiles/geosource.3d_tiles.source.js',
                 '@Mapbender3DBundle/Resources/public/js/three_d_tiles/geosource.3d_tiles.source-layer.js',
             ],
-            'css' => [
-            ],
+            'css' => [],
             default => [],
         };
     }
@@ -49,18 +48,33 @@ class ThreeDTilesConfigGenerator extends SourceInstanceConfigGenerator
             'variant' => $source->getVariant()->value,
             'treeOptions' => [
                 'selected' => $sourceInstance->getSelected(),
+                'info' => true,
                 'allow' => [
                     'selected' => $sourceInstance->getAllowSelected(),
+                    'info' => true,
                 ],
             ],
         ];
 
         if ($source->getVariant() === ThreeDTilesVariant::LOD2) {
-            $config['options']['surfaceProperty'] = $source->getSurfaceProperty();
+            $config['options']['mappingProperty'] = $sourceInstance->getMappingProperty() ?? $source->getMappingProperty();
             $config['options']['buildingIdProperty'] = $source->getBuildingIdProperty();
-            $config['options']['roofColor'] = $sourceInstance->getRoofColor() ?? $source->getRoofColor();
-            $config['options']['wallColor'] = $sourceInstance->getWallColor() ?? $source->getWallColor();
-            $config['options']['selectionColor'] = $sourceInstance->getSelectionColor() ?? $source->getSelectionColor();
+
+            $mappings = [];
+            $instanceMappings = $sourceInstance->getMappings() ?? [];
+            foreach ($source->getMappings() as $mapping) {
+                $property = $mapping['property'];
+                $color = $instanceMappings[$property]['color'] ?? $mapping['value'];
+                $mappings[$property] = [
+                    'color' => $color,
+                    'toggleable' => $instanceMappings[$property]['toggleable'] ?? $mapping['toggleable'],
+                ];
+            }
+
+            $config['options']['style'] = [
+                'defaultColor' => $sourceInstance->getDefaultColor() ?? $source->getDefaultColor(),
+                'mappings' => $mappings,
+            ];
         }
 
         if ($source->getVariant() === ThreeDTilesVariant::POINT_CLOUD) {
