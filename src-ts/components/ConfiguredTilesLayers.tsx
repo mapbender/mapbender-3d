@@ -1,5 +1,6 @@
-import { useEffect } from "react";
+import { useContext, useEffect } from "react";
 import { useMap } from "@mapcomponents/react-maplibre";
+import { DeckGlContext } from "@mapcomponents/deck-gl";
 import type { LayersConfig, TilesSource } from "../config/layers";
 import BuildingTilesLayer from "./ThreeDTilesLayer";
 import TilesetLayer from "./TilesetLayer";
@@ -7,6 +8,15 @@ import TilesetLayer from "./TilesetLayer";
 export type LayerStatus = { state: "loading" | "loaded" | "error"; message?: string };
 export type LayerStatusHandler = (source: TilesSource, state: LayerStatus["state"], message?: string) => void;
 export const sourceKey = (source: TilesSource) => JSON.stringify([source.id, source.type, source.url]);
+
+export function orderConfiguredLayers<Layer extends { id: string }>(layers: Layer[], ids: string[]): Layer[] {
+  const positions = new Map(ids.map((id, index) => [id, index]));
+  const configured = layers.filter((layer) => positions.has(layer.id))
+    .sort((first, second) => positions.get(first.id)! - positions.get(second.id)!);
+  let nextIndex = 0;
+  const ordered = layers.map((layer) => positions.has(layer.id) ? configured[nextIndex++] : layer);
+  return ordered.some((layer, index) => layer !== layers[index]) ? ordered : layers;
+}
 
 function ConfiguredLayer({ source, onStatus }: { source: TilesSource; onStatus: LayerStatusHandler }) {
   useEffect(() => onStatus(source, "loading"), [source.id, source.type, source.url, onStatus]);
@@ -22,7 +32,13 @@ export default function ConfiguredTilesLayers({ config, onStatus }: {
   onStatus: LayerStatusHandler;
 }) {
   const { map } = useMap({ mapId: "3d-map"});
+  const { deckGlLayerArray, setDeckGlLayerArray } = useContext(DeckGlContext);
   const hasBuildings = config.layers.some((source) => source.visible && source.url && source.type !== "pointcloud");
+
+  useEffect(() => {
+    const ids = config.layers.filter((source) => source.visible && source.url).map((source) => source.id);
+    setDeckGlLayerArray((layers) => orderConfiguredLayers(layers, ids));
+  }, [config.layers, deckGlLayerArray, setDeckGlLayerArray]);
 
   useEffect(() => {
     if (!map) return;
