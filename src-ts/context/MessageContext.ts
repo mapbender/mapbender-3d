@@ -68,6 +68,9 @@ export function MessageProvider({ children }: { children: ReactNode }) {
       if (REPLAYABLE_MESSAGE_TYPES.includes(message.type)) {
         latestMessages.current.set(message.type, message.payload);
       }
+      if (message.type === MESSAGE_TYPES.PRINT_PREVIEW_END) {
+        latestMessages.current.delete(MESSAGE_TYPES.PRINT_PREVIEW_UPDATE);
+      }
 
       subscribers.current.get(message.type)?.forEach((handler) => handler(message.payload));
     };
