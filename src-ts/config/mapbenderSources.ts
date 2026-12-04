@@ -6,15 +6,20 @@ const DEFAULT_SELECTION_COLOR = "rgb(91,154,227)";
 
 function normalizeBuildingStyle(value: unknown): unknown {
   const style = isRecord(value) ? value : {};
-  const selection = parseColor(style.selectionColor ?? DEFAULT_SELECTION_COLOR, style.selectionAlpha);
+  const mappings = style.mappings ?? style.mapValues ?? {};
+  const selection = parseColor(
+    (isRecord(style.mappings) ? style.mappings.selectionColor : undefined)
+      ?? style.selectionColor ?? DEFAULT_SELECTION_COLOR,
+    style.selectionAlpha,
+  );
   const fallback = parseColor(style.defaultColor ?? DEFAULT_COLOR, style.defaultAlpha);
-  const mapValues = isRecord(style.mapValues)
+  const mapValues = isRecord(mappings)
     ? Object.fromEntries(
-      Object.entries(style.mapValues).map(([key, color]) => [key,
+      Object.entries(mappings).map(([key, color]) => [key,
         isRecord(color) ? parseColor(color.color, color.alpha) : parseColor(color, undefined),
       ]),
     )
-    : style.mapValues ?? {};
+    : mappings;
   return {
     mappingProperty: style.mappingProperty,
     buildingIdProperty: style.buildingIdProperty,

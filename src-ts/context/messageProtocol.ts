@@ -34,7 +34,7 @@ export type MapbenderSourcePayload = {
     buildingIdProperty: string;
     defaultColor?: string | RGBColor;
     selectionColor?: string | RGBColor;
-  mappings?: Record<string, string>;
+    mappings?: Record<string, string>;
     mapValues?: Record<string, string | RGBColor>;
   };
   pointSize?: number;
