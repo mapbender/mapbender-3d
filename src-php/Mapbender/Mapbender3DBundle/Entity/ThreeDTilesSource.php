@@ -150,6 +150,12 @@ class ThreeDTilesSource extends Source
         return [];
     }
 
+    public function setTitle(?string $title): Source
+    {
+        $this->title = $title;
+        return $this;
+    }
+
     public function getDisplayUrl(): ?string
     {
         return $this->jsonUrl;
@@ -157,6 +163,6 @@ class ThreeDTilesSource extends Source
 
     public function getVersion(): ?string
     {
-        return "-";
+        return $this->getVariant()->value;
     }
 }

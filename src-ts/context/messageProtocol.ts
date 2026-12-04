@@ -21,6 +21,7 @@ export type ViewPayload = {
   pitch?: number;
 };
 
+
 export type MapbenderSourcePayload = {
   id: string | number;
   name: string;
@@ -33,6 +34,7 @@ export type MapbenderSourcePayload = {
     buildingIdProperty: string;
     defaultColor?: string | RGBColor;
     selectionColor?: string | RGBColor;
+  mappings?: Record<string, string>;
     mapValues?: Record<string, string | RGBColor>;
   };
   pointSize?: number;

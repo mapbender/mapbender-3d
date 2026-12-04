@@ -4,6 +4,7 @@ namespace Mapbender\Mapbender3DBundle\DataSource\Type;
 
 use Mapbender\Mapbender3DBundle\Entity\ThreeDTilesVariant;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 
@@ -25,6 +26,13 @@ class ThreeDTilesSourceMappingType extends AbstractType
                 'attr' => [
                     'data-variant' => ThreeDTilesVariant::LOD2->value,
                     'class' => '-js-init-colorpicker',
+                ],
+            ])
+            ->add('toggleable', CheckboxType::class, [
+                'required' => false,
+                'label' => 'mapbender.3d.3dtiles.admin.mappings_usertoggleable',
+                'attr' => [
+                    'data-variant' => ThreeDTilesVariant::LOD2->value,
                 ],
             ]);
     }

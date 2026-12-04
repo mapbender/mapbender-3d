@@ -29,8 +29,7 @@ class ThreeDTilesConfigGenerator extends SourceInstanceConfigGenerator
                 '@Mapbender3DBundle/Resources/public/js/three_d_tiles/geosource.3d_tiles.source.js',
                 '@Mapbender3DBundle/Resources/public/js/three_d_tiles/geosource.3d_tiles.source-layer.js',
             ],
-            'css' => [
-            ],
+            'css' => [],
             default => [],
         };
     }
@@ -49,8 +48,10 @@ class ThreeDTilesConfigGenerator extends SourceInstanceConfigGenerator
             'variant' => $source->getVariant()->value,
             'treeOptions' => [
                 'selected' => $sourceInstance->getSelected(),
+                'info' => true,
                 'allow' => [
                     'selected' => $sourceInstance->getAllowSelected(),
+                    'info' => true,
                 ],
             ],
         ];
@@ -59,24 +60,20 @@ class ThreeDTilesConfigGenerator extends SourceInstanceConfigGenerator
             $config['options']['mappingProperty'] = $sourceInstance->getMappingProperty() ?? $source->getMappingProperty();
             $config['options']['buildingIdProperty'] = $source->getBuildingIdProperty();
 
-            $mappingColors = [];
-            $selectionColor = null;
-            $instanceMappingColors = $sourceInstance->getMappingColors() ?? [];
+            $mappings = [];
+            $instanceMappings = $sourceInstance->getMappings() ?? [];
             foreach ($source->getMappings() as $mapping) {
                 $property = $mapping['property'];
-                $color = $instanceMappingColors[$property] ?? $mapping['value'];
-                // selectionColor is stored as a mapping entry but is not a mapping value
-                if ($property === 'selectionColor') {
-                    $selectionColor = $color;
-                    continue;
-                }
-                $mappingColors[$property] = $color;
+                $color = $instanceMappings[$property]['color'] ?? $mapping['value'];
+                $mappings[$property] = [
+                    'color' => $color,
+                    'toggleable' => $instanceMappings[$property]['toggleable'] ?? $mapping['toggleable'],
+                ];
             }
 
             $config['options']['style'] = [
                 'defaultColor' => $sourceInstance->getDefaultColor() ?? $source->getDefaultColor(),
-                'selectionColor' => $selectionColor,
-                'mappingColors' => $mappingColors,
+                'mappings' => $mappings,
             ];
         }
 

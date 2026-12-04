@@ -9,6 +9,7 @@ use Mapbender\Mapbender3DBundle\Entity\ThreeDTilesSource;
 use Mapbender\Mapbender3DBundle\Entity\ThreeDTilesVariant;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -79,16 +80,31 @@ class ThreeDTilesInstanceType extends AbstractType
 
             foreach ($source->getMappings() as $index => $mapping) {
                 $property = $mapping['property'];
-                $builder->add('mappingColor' . $index, TextType::class, [
-                    'required' => false,
-                    'label' => $property,
-                    'property_path' => 'mappingColors[' . $property . ']',
-                    'attr' => [
-                        'data-variant' => ThreeDTilesVariant::LOD2->value,
-                        'placeholder' => $mapping['value'],
-                        'class' => '-js-init-colorpicker',
-                    ],
-                ]);
+                $toggleableLabel = $mapping['toggleable'] === true
+                    ? $this->translator->trans('mapbender.3d.3dtiles.admin.mappings_usertoggleable_true')
+                    : $this->translator->trans('mapbender.3d.3dtiles.admin.mappings_usertoggleable_false');
+                $inherit = $this->translator->trans('mapbender.3d.3dtiles.admin.mappings_usertoggleable_inherit')." (" . $toggleableLabel . ")";
+                $builder
+                    ->add('mappingColor' . $index, TextType::class, [
+                        'required' => false,
+                        'label' => $property,
+                        'property_path' => 'mappings[' . $property . '][color]',
+                        'attr' => [
+                            'data-variant' => ThreeDTilesVariant::LOD2->value,
+                            'placeholder' => $mapping['value'],
+                            'class' => '-js-init-colorpicker',
+                        ],
+                    ])
+                    ->add('mappingUserToggleable' . $index, ChoiceType::class, [
+                        'required' => true,
+                        'label' => $this->translator->trans('mapbender.3d.3dtiles.admin.mappings_usertoggleable'),
+                        'property_path' => 'mappings[' . $property . '][toggleable]',
+                        'choices' => [
+                            $inherit => null,
+                            $this->translator->trans('mapbender.3d.3dtiles.admin.mappings_usertoggleable_true') => true,
+                            $this->translator->trans('mapbender.3d.3dtiles.admin.mappings_usertoggleable_false') => false,
+                        ],
+                    ]);
             }
         }
     }

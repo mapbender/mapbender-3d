@@ -1,4 +1,7 @@
 mapbender.3d:
+    layertree:
+        menu:
+            color: Custom color selection
     element:
         title: 3D Viewer
         description: 3D-View as an overlay to the 2d map with synchronisation.
@@ -7,11 +10,17 @@ mapbender.3d:
     3dtiles:
         no-layers: No layers available for this source.
         admin:
+          name: Name
+          name_help: If unset, the name will be auto-generated from the filename of the 3D-Tiles-JSON
           json_url: URL to 3D-Tiles-JSON
           variant: Variant
           mapping_property: Mapping Property
           mappings: Mappings
           mappings_property: Property Name
+          mappings_usertoggleable: Configurable by user
+          mappings_usertoggleable_inherit: Inherit
+          mappings_usertoggleable_true: Yes
+          mappings_usertoggleable_false: No
           mappings_value: Property Value
           default_color: Standardfarbe
           building_id_property: Building Id Property

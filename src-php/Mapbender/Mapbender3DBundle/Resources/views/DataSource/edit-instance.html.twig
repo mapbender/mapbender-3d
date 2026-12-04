@@ -20,6 +20,21 @@
     {% if form.defaultColor is defined %}
         {{ form_row(form.defaultColor) }}
     {% endif %}
+
+    {% for child in form %}
+        {% if child.vars.name starts with 'mappingColor' %}
+            {% set toggleName = child.vars.name|replace({'mappingColor': 'mappingUserToggleable'}) %}
+            <div class="row">
+                <div class="col-md-7">
+                    {{ form_row(child) }}
+                </div>
+                <div class="col-md-5">
+                    {{ form_row(form[toggleName]) }}
+                </div>
+            </div>
+        {% endif %}
+    {% endfor %}
+
     {{ form_rest(form) }}
 {% endblock %}
 
