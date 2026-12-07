@@ -42,6 +42,7 @@
         </service>
         <service id="mapbender.source.threed_tiles.source_type"
                  class="Mapbender\Mapbender3DBundle\DataSource\Type\ThreeDTilesSourceType">
+            <tag name="form.type" />
             <argument type="service" id="translator" />
         </service>
         <service id="mapbender.source.threed_tiles.instance_type"
