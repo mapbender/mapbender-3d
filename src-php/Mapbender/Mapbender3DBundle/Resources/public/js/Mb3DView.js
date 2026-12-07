@@ -128,6 +128,7 @@
             }
             $(document).on('mapbender.activate-feature-info', this.activateFeatureInfoProxy);
             this.deActivateFeatureInfoProxy = (event, data) => {
+                this.onFeatureInfoCallback = null;
                 this._postToFrame(MESSAGE_TYPES.UPDATE_FEATUREINFO_STATE, false);
             }
             $(document).on('mapbender.deactivate-feature-info', this.deActivateFeatureInfoProxy);
@@ -175,7 +176,7 @@
                 return;
             }
 
-            console.log("RECEIVE Message", data.type, data.payload);
+            console.log('[Mapbender 3DView] Received iframe message:', data.type, data.payload);
 
             if (data.type === MESSAGE_TYPES.ERROR) {
                 const payload = data.payload;
@@ -222,17 +223,13 @@
                 const coordsTransformed = Mapbender.mapEngine.transformCoordinate({
                     x: payload.click[0],
                     y: payload.click[1]
-                }, 'EPSG:4326', Mapbender.Model.getCurrentProjectionCode());
+                }, 'EPSG:4326', this.mbMap.model.getCurrentProjectionCode());
 
                 const info = payload.info;
-                // TODO: this must be an array later
-                //for (const source of info) {
-                const source = info;
-                const sourceId = source.layer_id;
-                const properties = source.properties;
+                const sourceId = info.layer_id;
+                const properties = info.properties;
                 const sourceElement = Mapbender.Model.getSourceById(sourceId);
                 sourceElement.cacheFeatureInfo(coordsTransformed, properties);
-                //}
 
                 this.onFeatureInfoCallback(coordsTransformed.x, coordsTransformed.y);
             }
@@ -356,7 +353,7 @@
             frame.contentWindow.postMessage({
                 channel: CHANNEL,
                 type: type,
-                payload: payload || {}
+                payload: payload ?? {}
             }, window.location.origin);
         }
 

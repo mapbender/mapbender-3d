@@ -1,5 +1,17 @@
 export type RGBColor = [number, number, number];
 
+export type FeatureColor = { color: RGBColor; alpha: number };
+
+export type BuildingStyle = {
+  mappingProperty: string;
+  buildingIdProperty: string;
+  selectionColor: RGBColor;
+  selectionAlpha: number;
+  defaultColor: RGBColor;
+  defaultAlpha: number;
+  mapValues: Record<string, FeatureColor>;
+};
+
 type BaseSource = {
   id: string;
   name: string;
@@ -10,16 +22,7 @@ type BaseSource = {
 
 export type BuildingSource = BaseSource & {
   type: "LOD2";
-  style: {
-    surfaceProperty: string;
-    buildingIdProperty: string;
-    roofColor: RGBColor;
-    roofAlpha: number;
-    wallColor: RGBColor;
-    wallAlpha: number;
-    selectionColor: RGBColor;
-    selectionAlpha: number;
-  };
+  style: BuildingStyle;
 };
 
 export type TexturedMeshSource = BaseSource & { type: "textured_mesh" };
@@ -38,6 +41,44 @@ function isColor(value: unknown): value is RGBColor {
 
 function isAlpha(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
+}
+
+const loggedColorOutcomes = new WeakMap<BuildingStyle, Set<string>>();
+
+function logBuildingFeatureColor(
+  style: BuildingStyle,
+  properties: Record<string, unknown> | undefined,
+  result: FeatureColor,
+  reason: string,
+): FeatureColor {
+  const surface = properties?.[style.mappingProperty];
+  const outcome = JSON.stringify([reason, typeof surface, String(surface)]);
+  const logged = loggedColorOutcomes.get(style) ?? new Set<string>();
+  if (!logged.has(outcome) && logged.size < 20) {
+    logged.add(outcome);
+    loggedColorOutcomes.set(style, logged);
+  }
+  return result;
+}
+
+export function getBuildingFeatureColor(
+  style: BuildingStyle,
+  properties: Record<string, unknown> | undefined,
+  selectedId: string | null,
+): FeatureColor {
+  if (selectedId !== null && String(properties?.[style.buildingIdProperty]) === selectedId) {
+    return logBuildingFeatureColor(style, properties,
+      { color: style.selectionColor, alpha: style.selectionAlpha }, "selection");
+  }
+  const surface = properties?.[style.mappingProperty];
+  if (surface !== undefined && surface !== null &&
+    Object.prototype.hasOwnProperty.call(style.mapValues, String(surface))) {
+    return logBuildingFeatureColor(style, properties,       style.mapValues[String(surface)], "matched");
+  }
+  const reason = !properties ? "missing-feature-properties"
+    : surface == null ? "missing-mapping-value" : "unmatched-mapping-value";
+  return logBuildingFeatureColor(style, properties,
+    { color: style.defaultColor, alpha: style.defaultAlpha }, reason);
 }
 
 export function parseLayersConfig(value: unknown): LayersConfig {
@@ -67,11 +108,12 @@ export function parseLayersConfig(value: unknown): LayersConfig {
     switch (source.type) {
       case "LOD2": {
         const style = source.style;
-        if (!isRecord(style) || typeof style.surfaceProperty !== "string" || !style.surfaceProperty.trim() ||
+        if (!isRecord(style) || typeof style.mappingProperty !== "string" || !style.mappingProperty.trim() ||
           typeof style.buildingIdProperty !== "string" || !style.buildingIdProperty.trim() ||
-          !isColor(style.roofColor) || !isAlpha(style.roofAlpha) ||
-          !isColor(style.wallColor) || !isAlpha(style.wallAlpha) ||
-          !isColor(style.selectionColor) || !isAlpha(style.selectionAlpha)) {
+          !isColor(style.selectionColor) || !isAlpha(style.selectionAlpha) ||
+          !isColor(style.defaultColor) || !isAlpha(style.defaultAlpha) ||
+          !isRecord(style.mapValues) || !Object.values(style.mapValues).every((entry) =>
+            isRecord(entry) && isColor(entry.color) && isAlpha(entry.alpha))) {
           throw new Error(`${source.name}: invalid building style.`);
         }
         break;

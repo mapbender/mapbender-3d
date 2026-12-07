@@ -6,6 +6,7 @@ import type { Color } from "@deck.gl/core";
 import { Box, Typography, Divider, Paper } from "@mui/material";
 import { useMessage, usePostMessage } from "../context/MessageContext";
 import { MESSAGE_TYPES } from "../context/messageProtocol";
+import { getBuildingFeatureColor } from "../config/layers";
 import type { BuildingSource, RGBColor } from "../config/layers";
 import type { LayerStatusHandler } from "./ConfiguredTilesLayers";
 
@@ -21,7 +22,7 @@ const deckColor = (color: RGBColor, alpha: number): Color => [
 export default function BuildingTilesLayer({ source, onStatus }: Props) {
 
   const [colorVersion, setColorVersion] = useState(0);
-  const [featureInfoActive, setFeatureInfoActive] = useState(false);
+  const [featureInfoActive, setFeatureInfoActive] = useState(true); //TODO: recieve an initial message when starting the 3d app
   const postMessage = usePostMessage();
   const selectedRef = useRef<string | null>(null);
   const [selectedProps, setSelectedProps] = useState<Record<
@@ -29,29 +30,27 @@ export default function BuildingTilesLayer({ source, onStatus }: Props) {
     unknown
   > | null>(null);
 
-  useMessage(MESSAGE_TYPES.UPDATE_FEATUREINFO_STATE, setFeatureInfoActive);
+  useMessage(MESSAGE_TYPES.UPDATE_FEATUREINFO_STATE, (active) => {
+    //console.log("[3DView] UPDATE_FEATUREINFO_STATE", active);
+    setFeatureInfoActive(active === true);
+    if (active !== true) {
+      selectedRef.current = null;
+      setSelectedProps(null);
+      setColorVersion((version) => version + 1);
+    }
+  });
 
   const getFeatureColor = useCallback(
     (featureId: number, tile: Tile3D): Color => {
       const props = tile.content?.propertyTable?.[featureId];
-      const gmlId = props?.[source.style.buildingIdProperty];
-      const surface = String(props?.[source.style.surfaceProperty] ?? "").toLowerCase();
-
-      if (selectedRef.current && String(gmlId) === selectedRef.current) {
-        return deckColor(source.style.selectionColor, source.style.selectionAlpha);
-      }
-      if (surface === "roof") {
-        return deckColor(source.style.roofColor, source.style.roofAlpha);
-      }
-      return deckColor(source.style.wallColor, source.style.wallAlpha);
+      const { color, alpha } = getBuildingFeatureColor(source.style, props, selectedRef.current);
+      return deckColor(color, alpha);
     },
     [source.style],
   );
 
   const onClick = useCallback((info: unknown) => {
-
-    if (!featureInfoActive) return;
-
+    if (featureInfoActive !== true) return;
 
     const pickInfo = info as Enhanced3DTilePickingInfo;
     if (!pickInfo.picked) return;

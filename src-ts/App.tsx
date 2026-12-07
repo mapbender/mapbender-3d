@@ -10,6 +10,9 @@ import Light from "./Light";
 import useMapViewBridge from "./context/useMapViewBridge";
 import useLayerTreeBridge from "./context/useLayerTreeBridge";
 import useLayerErrorBridge from "./context/useLayerErrorBridge";
+import usePrintBridge from "./context/usePrintBridge";
+import PrintFrame from "./components/PrintFrame";
+import MapbenderMock from "./dev/MapbenderMock";
 
 const primaryButtonStyle = {
     minWidth: "48px",
@@ -42,6 +45,7 @@ const App = () => {
     const mapHook = useMap({ mapId: "3d-map"});
     const { config, replaceConfig, error } = useLayersConfig();
     const exit3d = useMapViewBridge(mapHook.map);
+    const print = usePrintBridge(mapHook.map?.map);
     useLayerTreeBridge(replaceConfig);
     const onStatus = useLayerErrorBridge(config, error);
 
@@ -57,6 +61,7 @@ const App = () => {
                         maxZoom: 22,
                         pitch: 65,
                         bearing: 20,
+                        canvasContextAttributes: { preserveDrawingBuffer: true },
                         attributionControl: {
                             compact: false,
                         },
@@ -71,6 +76,16 @@ const App = () => {
                 />
                 <ConfiguredTilesLayers config={config} onStatus={onStatus} />
                 <Light />
+                {mapHook.map && print.settings && print.layout && (
+                    <PrintFrame
+                        map={mapHook.map.map}
+                        settings={print.settings}
+                        layout={print.layout}
+                        isCapturing={print.isCapturing}
+                        onCenterChange={print.setFrameCenter}
+                        onRotationChange={print.setFrameRotation}
+                    />
+                )}
                 <MlNavigationTools
                     showZoomButtons
                     sx={{ marginBottom: "65px", right: "40px" }}
@@ -92,6 +107,10 @@ const App = () => {
                 </Button>
 
             </div>
+            <MapbenderMock
+                draggedRotation={print.draggedRotation}
+                capturedImage={print.capturedImage}
+            />
         </>
     );
 };

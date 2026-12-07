@@ -1,3 +1,5 @@
+import type { RGBColor } from "../config/layers";
+
 export const MESSAGE_CHANNEL = "mb-3dview";
 
 export const MESSAGE_TYPES = {
@@ -10,6 +12,12 @@ export const MESSAGE_TYPES = {
   UPDATE_FEATUREINFO_STATE: "updateFeatureInfoState",
   FEATURE_INFO: "featureInfo",
   ERROR: "error",
+  PRINT_PREVIEW_UPDATE: "printPreviewUpdate",
+  PRINT_PREVIEW_END: "printPreviewEnd",
+  PRINT_REQUEST: "printRequest",
+  PRINT_PREVIEW_CHANGED: "printPreviewChanged",
+  PRINT_RESULT: "printResult",
+  PRINT_ERROR: "printError",
 } as const;
 
 export type ViewPayload = {
@@ -30,9 +38,10 @@ export type MapbenderSourcePayload = {
   style?: {
     mappingProperty: string;
     buildingIdProperty: string;
-    defaultColor: string;
-    // Mappings from property values to colors, e.g. { "wallColor": "#ff0000", "selectionColor": "rgba(200, 100, 400, 0.4)" }
-    mappings: Record<string, string>;
+    defaultColor?: string | RGBColor;
+    selectionColor?: string | RGBColor;
+    mappings?: Record<string, string>;
+    mapValues?: Record<string, string | RGBColor>;
   };
   pointSize?: number;
 };
@@ -40,11 +49,40 @@ export type MapbenderSourcePayload = {
 export type FeatureInfoStatePayload = boolean;
 export type Wgs84Coordinate = [longitude: number, latitude: number];
 
+export type PrintPreviewSettings = {
+  template: string;
+  width: number;
+  height: number;
+  scale: number;
+  quality: number;
+  rotation: number;
+};
+
+export type PrintPreviewChangedPayload = {
+  center: Wgs84Coordinate;
+  scale: number;
+  rotation: number;
+  exceedsViewport: boolean;
+};
+
+export type PrintRequestPayload = { requestId: string };
+export type PrintResultPayload = {
+  requestId: string;
+  image: string;
+  width: number;
+  height: number;
+  dpi: number;
+};
+export type PrintErrorPayload = { requestId: string; message: string };
+
 export type InboundPayloads = {
   [MESSAGE_TYPES.INIT_VIEW]: ViewPayload;
   [MESSAGE_TYPES.REQUEST_VIEW]: Record<string, never>;
   [MESSAGE_TYPES.UPDATE_LAYERTREE]: MapbenderSourcePayload[];
   [MESSAGE_TYPES.UPDATE_FEATUREINFO_STATE]: FeatureInfoStatePayload;
+  [MESSAGE_TYPES.PRINT_PREVIEW_UPDATE]: PrintPreviewSettings;
+  [MESSAGE_TYPES.PRINT_PREVIEW_END]: Record<string, never>;
+  [MESSAGE_TYPES.PRINT_REQUEST]: PrintRequestPayload;
 };
 
 export interface FeatureInfoPayload{
@@ -67,6 +105,9 @@ export type OutboundPayloads = {
   [MESSAGE_TYPES.EXIT_3D]: ViewPayload | null;
   [MESSAGE_TYPES.FEATURE_INFO]: FeatureInfoPayload;
   [MESSAGE_TYPES.ERROR]: LayerErrorPayload;
+  [MESSAGE_TYPES.PRINT_PREVIEW_CHANGED]: PrintPreviewChangedPayload;
+  [MESSAGE_TYPES.PRINT_RESULT]: PrintResultPayload;
+  [MESSAGE_TYPES.PRINT_ERROR]: PrintErrorPayload;
 };
 
 export type InboundMessageType = keyof InboundPayloads;
@@ -82,6 +123,8 @@ export type BridgeMessage = {
 export const REPLAYABLE_MESSAGE_TYPES: readonly MessageType[] = [
   MESSAGE_TYPES.INIT_VIEW,
   MESSAGE_TYPES.UPDATE_LAYERTREE,
+  MESSAGE_TYPES.UPDATE_FEATUREINFO_STATE,
+  MESSAGE_TYPES.PRINT_PREVIEW_UPDATE,
 ];
 
 const messageTypeValues = new Set<string>(Object.values(MESSAGE_TYPES));

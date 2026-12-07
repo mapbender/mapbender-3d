@@ -86,12 +86,12 @@ class ThreeDTilesSource extends Source
         $this->variant = $variant;
     }
 
-    public function getMappingProperty(): string
+    public function getMappingProperty(): ?string
     {
         return $this->mappingProperty;
     }
 
-    public function setMappingProperty(string $mappingProperty): void
+    public function setMappingProperty(?string $mappingProperty): void
     {
         $this->mappingProperty = $mappingProperty;
     }
@@ -119,22 +119,22 @@ class ThreeDTilesSource extends Source
         $this->mappings = $mappings;
     }
 
-    public function getBuildingIdProperty(): string
+    public function getBuildingIdProperty(): ?string
     {
         return $this->buildingIdProperty;
     }
 
-    public function setBuildingIdProperty(string $buildingIdProperty): void
+    public function setBuildingIdProperty(?string $buildingIdProperty): void
     {
         $this->buildingIdProperty = $buildingIdProperty;
     }
 
-    public function getPointSize(): int
+    public function getPointSize(): ?int
     {
         return $this->pointSize;
     }
 
-    public function setPointSize(int $pointSize): void
+    public function setPointSize(?int $pointSize): void
     {
         $this->pointSize = $pointSize;
     }

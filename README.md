@@ -27,6 +27,33 @@ The iframe has no layer configuration editor and starts with an empty layer conf
 Mapbender sends its sources. Configuration and tileset loading errors are sent to the same-origin
 parent and displayed through Mapbender's error notifications. 
 
+### LOD2 Styles
+
+Mapbender sends a `style` object for `lod2` sources. `mappingProperty` and
+`buildingIdProperty` are mandatory. `mapValues` maps values of `mappingProperty`
+to colors, taken from the source mappings and the instance overrides.
+
+```json
+{
+	"mappingProperty": "type",
+	"buildingIdProperty": "gml_id",
+	"defaultColor": "rgb(170, 170, 170)",
+	"selectionColor": "rgba(91,154,227,1)",
+	"mapValues": {
+		"residency": "rgba(208,31,31,0.9)",
+		"shop": "rgba(190,180,191,1)",
+		"industrial": "rgba(0, 136, 0, 1)", 
+        "mailOffice": "rgba(255, 255, 0, 1)" 
+	}
+}
+```
+
+`mapValues` keys match the value of `mappingProperty` exactly and case-sensitively.
+Missing, null, or unmatched values use `defaultColor` (opaque gray
+`rgba(170,170,170,1)` if omitted). Selected buildings use `selectionColor`
+(`rgba(91,154,227,1)` if omitted), based on `buildingIdProperty`.
+
+
 ## Development - MapComponents
 
 ```bash
