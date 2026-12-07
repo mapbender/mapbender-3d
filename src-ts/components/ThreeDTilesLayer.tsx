@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Enhanced3DTilePickingInfo } from "../lib/Tiles3DLayer2";
 import Ml3DTileLayer from "../lib/Ml3DTilesLayer";
 import type { Tile3D } from "@loaders.gl/tiles";
@@ -29,6 +29,10 @@ export default function BuildingTilesLayer({ source, onStatus }: Props) {
     string,
     unknown
   > | null>(null);
+
+  useEffect(() => {
+    setColorVersion((version) => version + 1);
+  }, [source.style]);
 
   useMessage(MESSAGE_TYPES.UPDATE_FEATUREINFO_STATE, (active) => {
     //console.log("[3DView] UPDATE_FEATUREINFO_STATE", active);
