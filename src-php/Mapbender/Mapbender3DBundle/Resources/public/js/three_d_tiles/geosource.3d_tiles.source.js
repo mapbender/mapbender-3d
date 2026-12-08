@@ -18,8 +18,18 @@ class ThreeDTilesSource extends Mapbender.Source {
         return [];
     }
 
-    getPrintConfigs(bounds, scale, srsName) {
-        return [];
+    async getPrintConfigs(bounds, scale, srsName) {
+        try {
+            const element3dView = await Mapbender.elementRegistry.waitReady('.mb-element-3dview', true);
+            const image = await element3dView.doPrint();
+            return Array.isArray(image) ? [] : [{
+                ...this._getPrintBaseOptions(),
+                opacity: 1,
+                image: image,
+            }];
+        } catch(e) {
+            return [];
+        }
     }
 
     getSelected() {

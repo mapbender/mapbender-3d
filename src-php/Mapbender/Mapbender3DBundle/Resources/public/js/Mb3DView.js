@@ -36,6 +36,7 @@
             this.mapSourceChangeProxy = null;
             this.messageProxy = null;
             this.printPreviewActive = false;
+            this.pendingPrint = null;
             this.resendLayertreeOn = [
                 'mbmapsourceadded',
                 'mbmapsourcechanged',
@@ -67,6 +68,9 @@
         }
 
         _destroy() {
+            if (this.pendingPrint) {
+                this.pendingPrint.reject(new Error('3D view was destroyed during printing.'));
+            }
             if (this.mbMap && this.mapViewChangeProxy) {
                 this.mbMap.element.off('mbmapviewchanged', this.mapViewChangeProxy);
             }
@@ -121,6 +125,28 @@
             }
             this._request3dViewForCloseSync();
             this._close();
+        }
+
+        /**
+         * Returns the shared screenshot, or [] if another source already requested it.
+         */
+        async doPrint() {
+            if (this.pendingPrint) {
+                return [];
+            }
+            if (!this.isActive || !this.frameLoaded || !this.$frame?.get(0)?.contentWindow) {
+                throw new Error('3D view is not ready for printing.');
+            }
+
+            const requestId = window.crypto.randomUUID();
+            try {
+                return await new Promise((resolve, reject) => {
+                    this.pendingPrint = {requestId, resolve, reject};
+                    this._postToFrame(MESSAGE_TYPES.PRINT_REQUEST, {requestId});
+                });
+            } finally {
+                this.pendingPrint = null;
+            }
         }
 
         _addListeners() {
@@ -236,7 +262,17 @@
             }
 
             if (data.type === MESSAGE_TYPES.PRINT_RESULT || data.type === MESSAGE_TYPES.PRINT_ERROR) {
-                console.log('[Mapbender 3DView] Print response:', data.type, data.payload);
+                const payload = data.payload;
+                if (!this.pendingPrint || payload?.requestId !== this.pendingPrint.requestId) {
+                    return;
+                }
+                if (data.type === MESSAGE_TYPES.PRINT_ERROR) {
+                    this.pendingPrint.reject(new Error(payload.message || '3D printing failed.'));
+                } else if (typeof payload.image !== 'string' || !payload.image) {
+                    this.pendingPrint.reject(new Error('3D print response is missing an image.'));
+                } else {
+                    this.pendingPrint.resolve(payload.image);
+                }
                 return;
             }
 
