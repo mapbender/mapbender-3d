@@ -177,7 +177,7 @@
             };
             $(document).on('mapbender.print.deactivateSelection', this.deactivatePrintPreviewProxy);
             this.updatePrintPreviewProxy = (event, data) => {
-                if (this.printPreviewActive) {
+                if (this.printPreviewActive && event.target !== this.$element[0]) {
                     this._postToFrame(MESSAGE_TYPES.PRINT_PREVIEW_UPDATE, data);
                 }
             };
@@ -258,6 +258,13 @@
             }
 
             if (!this.frameLoaded) {
+                return;
+            }
+
+            if (data.type === MESSAGE_TYPES.PRINT_PREVIEW_CHANGED) {
+                if (this.isActive && this.printPreviewActive) {
+                    this.$element.trigger('mapbender.print.settingsChanged', data.payload);
+                }
                 return;
             }
 
@@ -351,10 +358,21 @@
             }
             this._postToFrame(MESSAGE_TYPES.INIT_VIEW, payload);
             this._postLayertree();
+            this._syncPrintPreviewSettings();
             Mapbender.elementRegistry.waitReady('.mb-element-featureinfo').then((fi) => {
                 this._postToFrame(MESSAGE_TYPES.UPDATE_FEATUREINFO_STATE, fi.isActive);
                 if (fi.isActive) {
                     this.onFeatureInfoCallback = (x, y) => fi._triggerFeatureInfo(x, y);
+                }
+            });
+        }
+
+        _syncPrintPreviewSettings() {
+            this.printPreviewActive = false;
+            $(document).trigger('mapbender.print.requestPreviewSettings');
+            setTimeout(() => {
+                if (!this.printPreviewActive) {
+                    this._postToFrame(MESSAGE_TYPES.PRINT_PREVIEW_END, {});
                 }
             });
         }
