@@ -12,7 +12,6 @@ import useLayerTreeBridge from "./context/useLayerTreeBridge";
 import useLayerErrorBridge from "./context/useLayerErrorBridge";
 import usePrintBridge from "./context/usePrintBridge";
 import PrintFrame from "./components/PrintFrame";
-import MapbenderMock from "./dev/MapbenderMock";
 
 const primaryButtonStyle = {
     minWidth: "48px",
@@ -107,10 +106,10 @@ const App = () => {
                 </Button>
 
             </div>
-            <MapbenderMock
-                draggedRotation={print.draggedRotation}
-                capturedImage={print.capturedImage}
-            />
+            {/*<MapbenderMock*/}
+            {/*    draggedRotation={print.draggedRotation}*/}
+            {/*    capturedImage={print.capturedImage}*/}
+            {/*/>*/}
         </>
     );
 };
