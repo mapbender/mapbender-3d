@@ -2,6 +2,7 @@
     'use strict';
 
     const CHANNEL = 'mb-3dview';
+    const LAYERTREE_UPDATE_DEBOUNCE_MS = 10;
     const MESSAGE_TYPES = {
         INIT_VIEW: 'initView',
         REQUEST_VIEW: 'requestView',
@@ -10,6 +11,7 @@
         EXIT_3D: "exit3d",
         UPDATE_LAYERTREE: "updateLayerTree",
         UPDATE_FEATUREINFO_STATE: "updateFeatureInfoState",
+        FEATURE_INFO_DISMISS: "featureInfoDismiss",
         FEATURE_INFO: "featureInfo",
         ERROR: "error",
         PRINT_PREVIEW_UPDATE: "printPreviewUpdate",
@@ -18,6 +20,9 @@
         PRINT_PREVIEW_CHANGED: "printPreviewChanged",
         PRINT_RESULT: "printResult",
         PRINT_ERROR: "printError",
+        RULER_ACTIVATE: "rulerActivate",
+        RULER_DEACTIVATE: "rulerDeactivate",
+        RULER_TEXT_UPDATE: "rulerTextUpdate"
     };
 
     class Mb3DView extends MapbenderElement {
@@ -27,11 +32,12 @@
             this.$toggle = null;
             this.$panel = null;
             this.$frame = null;
-            this.frameLoaded = false;
+            this.frameInitialised = false;
             this.isActive = false;
             this.last3dView = null;
             this.applyOnNext3dView = false;
             this.closeSyncTimer = null;
+            this.layertreeUpdateTimer = null;
             this.mapViewChangeProxy = null;
             this.mapSourceChangeProxy = null;
             this.messageProxy = null;
@@ -59,7 +65,6 @@
 
             this.$toggle.text(this.options.buttonLabel || '3D');
             this.$toggle.on('click', this._toggle.bind(this));
-            this.$frame.on('load', this._handleFrameLoad.bind(this));
 
             this.messageProxy = this._handleFrameMessage.bind(this);
             window.addEventListener('message', this.messageProxy);
@@ -80,6 +85,7 @@
             if (this.closeSyncTimer) {
                 window.clearTimeout(this.closeSyncTimer);
             }
+            this._cancelPendingLayertreeUpdate();
         }
 
         _toggle() {
@@ -101,12 +107,14 @@
             this._addListeners();
             this.mbMap.model.updateDisplayMode('3d');
 
-            if (!this.frameLoaded) {
+            if (!this.frameInitialised) {
                 this.$frame.attr('src', this.options.iframeUrl);
-                this._postLayertree();
             } else {
                 this._sendInitView();
             }
+
+            // measuring works very different in 2D and 3D, so we reset the ruler when switching to 3D
+            $(document).trigger('mapbender.ruler.reset');
         }
 
         _close() {
@@ -117,6 +125,7 @@
 
             this.mbMap.model.updateDisplayMode('ol');
             this._removeListeners();
+            $(document).trigger('mapbender.ruler.reset');
         }
 
         deactivate() {
@@ -134,7 +143,7 @@
             if (this.pendingPrint) {
                 return [];
             }
-            if (!this.isActive || !this.frameLoaded || !this.$frame?.get(0)?.contentWindow) {
+            if (!this.isActive || !this.frameInitialised || !this.$frame?.get(0)?.contentWindow) {
                 throw new Error('3D view is not ready for printing.');
             }
 
@@ -150,7 +159,7 @@
         }
 
         _addListeners() {
-            this.mapSourceChangeProxy = this._postLayertree.bind(this);
+            this.mapSourceChangeProxy = this._scheduleLayertreeUpdate.bind(this);
             this.mbMap.element.on(this.resendLayertreeOn, this.mapSourceChangeProxy);
 
             this.mapViewChangeProxy = this._handleMapViewChanged.bind(this);
@@ -158,13 +167,15 @@
             this.activateFeatureInfoProxy = (event, data) => {
                 this.onFeatureInfoCallback = data.callback;
                 this._postToFrame(MESSAGE_TYPES.UPDATE_FEATUREINFO_STATE, true);
-            }
-            $(document).on('mapbender.activate-feature-info', this.activateFeatureInfoProxy);
+            };
+            $(document).on('mapbender.featureinfo.activate', this.activateFeatureInfoProxy);
             this.deActivateFeatureInfoProxy = (event, data) => {
                 this.onFeatureInfoCallback = null;
                 this._postToFrame(MESSAGE_TYPES.UPDATE_FEATUREINFO_STATE, false);
-            }
-            $(document).on('mapbender.deactivate-feature-info', this.deActivateFeatureInfoProxy);
+            };
+            $(document).on('mapbender.featureinfo.deactivate', this.deActivateFeatureInfoProxy);
+            this.dismissFeatureInfoProxy = () => this._postToFrame(MESSAGE_TYPES.FEATURE_INFO_DISMISS);
+            $(document).on('mapbender.featureinfo.dismiss', this.dismissFeatureInfoProxy);
 
             this.activatePrintPreviewProxy = (event, data) => {
                 this.printPreviewActive = true;
@@ -173,7 +184,7 @@
             $(document).on('mapbender.print.activateSelection', this.activatePrintPreviewProxy);
             this.deactivatePrintPreviewProxy = () => {
                 this.printPreviewActive = false;
-                this._postToFrame(MESSAGE_TYPES.PRINT_PREVIEW_END, {});
+                this._postToFrame(MESSAGE_TYPES.PRINT_PREVIEW_END);
             };
             $(document).on('mapbender.print.deactivateSelection', this.deactivatePrintPreviewProxy);
             this.updatePrintPreviewProxy = (event, data) => {
@@ -185,20 +196,29 @@
                 'mapbender.print.settingsChanged mapbender.print.templateSizeChanged',
                 this.updatePrintPreviewProxy
             );
+
+            this.deActivateRulerProxy = (event, data) => this._postToFrame(MESSAGE_TYPES.RULER_DEACTIVATE);
+            $(document).on('mapbender.ruler.deactivate', this.deActivateRulerProxy);
+            this.activateRulerProxy = (event, data) => this._postToFrame(MESSAGE_TYPES.RULER_ACTIVATE, data);
+            $(document).on('mapbender.ruler.activate', this.activateRulerProxy);
         }
 
         _removeListeners() {
             if (this.mapSourceChangeProxy) {
                 this.mbMap.element.off(this.resendLayertreeOn, this.mapSourceChangeProxy);
             }
+            this._cancelPendingLayertreeUpdate();
             if (this.mapViewChangeProxy) {
                 this.mbMap.element.off('mbmapviewchanged', this.mapViewChangeProxy);
             }
             if (this.activateFeatureInfoProxy) {
-                $(document).off('mapbender.activate-feature-info', this.activateFeatureInfoProxy);
+                $(document).off('mapbender.featureinfo.activate', this.activateFeatureInfoProxy);
             }
             if (this.deActivateFeatureInfoProxy) {
-                $(document).off('mapbender.deactivate-feature-info', this.deActivateFeatureInfoProxy);
+                $(document).off('mapbender.featureinfo.deactivate', this.deActivateFeatureInfoProxy);
+            }
+            if (this.dismissFeatureInfoProxy) {
+                $(document).off('mapbender.featureinfo.dismiss', this.dismissFeatureInfoProxy);
             }
             if (this.activatePrintPreviewProxy) {
                 $(document).off('mapbender.print.activateSelection', this.activatePrintPreviewProxy);
@@ -212,21 +232,24 @@
                     this.updatePrintPreviewProxy
                 );
             }
+            if (this.deActivateRulerProxy) {
+                $(document).off('mapbender.ruler.deactivate', this.deActivateRulerProxy);
+            }
+            if (this.activateRulerProxy) {
+                $(document).off('mapbender.ruler.activate', this.activateRulerProxy);
+            }
             this.printPreviewActive = false;
         }
 
         _handleFrameLoad() {
-            this.frameLoaded = true;
-            if (this.isActive) {
-                this._sendInitView();
-            }
+            this.frameInitialised = true;
         }
 
         _handleMapViewChanged() {
-            if (!this.isActive || !this.frameLoaded) {
+            if (!this.isActive || !this.frameInitialised) {
                 return;
             }
-            this._sendInitView();
+            this._postToFrame(MESSAGE_TYPES.INIT_VIEW, this._collect2dViewFor3d());
         }
 
         _handleFrameMessage(event) {
@@ -257,7 +280,12 @@
                 return;
             }
 
-            if (!this.frameLoaded) {
+            if (data.type === MESSAGE_TYPES.READY && this.isActive) {
+                this.frameInitialised = true;
+                this._sendInitView();
+            }
+
+            if (!this.frameInitialised) {
                 return;
             }
 
@@ -303,9 +331,6 @@
                 }
             }
 
-            if (data.type === MESSAGE_TYPES.READY && this.isActive) {
-                this._sendInitView();
-            }
             if (data.type === MESSAGE_TYPES.FEATURE_INFO && this.onFeatureInfoCallback) {
                 const payload = data.payload;
                 const coordsTransformed = Mapbender.mapEngine.transformCoordinate({
@@ -322,6 +347,13 @@
                 this.onFeatureInfoCallback(coordsTransformed.x, coordsTransformed.y);
             }
 
+            if (data.type === MESSAGE_TYPES.RULER_TEXT_UPDATE) {
+                if (this.isActive) {
+                    this.$element.trigger('mapbender.ruler.updateExternalText', data.payload);
+                }
+                return;
+            }
+
         }
 
         _closeFromIframeSwitch() {
@@ -334,7 +366,7 @@
         }
 
         _request3dViewForCloseSync() {
-            if (!this.frameLoaded) {
+            if (!this.frameInitialised) {
                 return;
             }
             this.applyOnNext3dView = true;
@@ -352,27 +384,28 @@
         }
 
         _sendInitView() {
-            var payload = this._collect2dViewFor3d();
-            if (!payload) {
-                return;
-            }
-            this._postToFrame(MESSAGE_TYPES.INIT_VIEW, payload);
+            this._postToFrame(MESSAGE_TYPES.INIT_VIEW, this._collect2dViewFor3d());
             this._postLayertree();
-            this._syncPrintPreviewSettings();
-            Mapbender.elementRegistry.waitReady('.mb-element-featureinfo').then((fi) => {
+            Mapbender.elementRegistry.waitReady('.mb-element-featureinfo', true).then((fi) => {
                 this._postToFrame(MESSAGE_TYPES.UPDATE_FEATUREINFO_STATE, fi.isActive);
                 if (fi.isActive) {
                     this.onFeatureInfoCallback = (x, y) => fi._triggerFeatureInfo(x, y);
                 }
             });
-        }
 
-        _syncPrintPreviewSettings() {
-            this.printPreviewActive = false;
-            $(document).trigger('mapbender.print.requestPreviewSettings');
-            setTimeout(() => {
-                if (!this.printPreviewActive) {
+            Mapbender.elementRegistry.waitReady('.mb-element-printclient', true).then((printElement) => {
+                if (printElement.selectionActive) {
+                    this.activatePrintPreviewProxy(null, printElement.getPrintPreviewSettings());
+                } else {
                     this._postToFrame(MESSAGE_TYPES.PRINT_PREVIEW_END, {});
+                }
+            });
+
+            Mapbender.elementRegistry.waitReady('.mb-element-ruler', true).then((rulerElement) => {
+                if (rulerElement.isActive()) {
+                    this._postToFrame(MESSAGE_TYPES.RULER_ACTIVATE, rulerElement.options);
+                } else {
+                    this._postToFrame(MESSAGE_TYPES.RULER_DEACTIVATE, {});
                 }
             });
         }
@@ -381,6 +414,21 @@
             const layertree = this._getLayertreePayload();
             ;
             this._postToFrame(MESSAGE_TYPES.UPDATE_LAYERTREE, layertree);
+        }
+
+        _scheduleLayertreeUpdate() {
+            this._cancelPendingLayertreeUpdate();
+            this.layertreeUpdateTimer = window.setTimeout(() => {
+                this.layertreeUpdateTimer = null;
+                this._postLayertree();
+            }, LAYERTREE_UPDATE_DEBOUNCE_MS);
+        }
+
+        _cancelPendingLayertreeUpdate() {
+            if (this.layertreeUpdateTimer) {
+                window.clearTimeout(this.layertreeUpdateTimer);
+                this.layertreeUpdateTimer = null;
+            }
         }
 
         _getLayertreePayload() {

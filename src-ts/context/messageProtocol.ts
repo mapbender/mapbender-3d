@@ -10,6 +10,7 @@ export const MESSAGE_TYPES = {
   UPDATE_LAYERTREE: "updateLayerTree",
   EXIT_3D: "exit3d",
   UPDATE_FEATUREINFO_STATE: "updateFeatureInfoState",
+  FEATURE_INFO_DISMISS: "featureInfoDismiss",
   FEATURE_INFO: "featureInfo",
   ERROR: "error",
   PRINT_PREVIEW_UPDATE: "printPreviewUpdate",
@@ -18,6 +19,9 @@ export const MESSAGE_TYPES = {
   PRINT_PREVIEW_CHANGED: "printPreviewChanged",
   PRINT_RESULT: "printResult",
   PRINT_ERROR: "printError",
+  RULER_ACTIVATE: "rulerActivate",
+  RULER_DEACTIVATE: "rulerDeactivate",
+  RULER_TEXT_UPDATE: "rulerTextUpdate",
 } as const;
 
 export type ViewPayload = {
@@ -75,14 +79,27 @@ export type PrintResultPayload = {
 };
 export type PrintErrorPayload = { requestId: string; message: string };
 
+export type RulerOptionsPayload = {
+  type: "area" | "line";
+  fillColor: string; // may include alpha channel, e.g. "#ff000080" or rgba(100, 200, 255, 0.5)
+  fontColor: string; // may include alpha channel
+  fontSize: number; // pixels
+  strokeColor: string; // may include alpha channel
+  strokeWidth: number; // pixels
+  strokeWidthWhileDrawing: number; // pixels
+};
+
 export type InboundPayloads = {
   [MESSAGE_TYPES.INIT_VIEW]: ViewPayload;
   [MESSAGE_TYPES.REQUEST_VIEW]: Record<string, never>;
   [MESSAGE_TYPES.UPDATE_LAYERTREE]: MapbenderSourcePayload[];
   [MESSAGE_TYPES.UPDATE_FEATUREINFO_STATE]: FeatureInfoStatePayload;
+  [MESSAGE_TYPES.FEATURE_INFO_DISMISS]: Record<string, never>;
   [MESSAGE_TYPES.PRINT_PREVIEW_UPDATE]: PrintPreviewSettings;
   [MESSAGE_TYPES.PRINT_PREVIEW_END]: Record<string, never>;
   [MESSAGE_TYPES.PRINT_REQUEST]: PrintRequestPayload;
+  [MESSAGE_TYPES.RULER_ACTIVATE]: RulerOptionsPayload;
+  [MESSAGE_TYPES.RULER_DEACTIVATE]: Record<string, never>;
 };
 
 export interface FeatureInfoPayload{
@@ -108,6 +125,7 @@ export type OutboundPayloads = {
   [MESSAGE_TYPES.PRINT_PREVIEW_CHANGED]: PrintPreviewChangedPayload;
   [MESSAGE_TYPES.PRINT_RESULT]: PrintResultPayload;
   [MESSAGE_TYPES.PRINT_ERROR]: PrintErrorPayload;
+  [MESSAGE_TYPES.RULER_TEXT_UPDATE]: string; // html
 };
 
 export type InboundMessageType = keyof InboundPayloads;
