@@ -44,6 +44,12 @@ export default function BuildingTilesLayer({ source, onStatus }: Props) {
     }
   });
 
+  useMessage(MESSAGE_TYPES.FEATURE_INFO_DISMISS, () => {
+    selectedRef.current = null;
+    setSelectedProps(null);
+    setColorVersion((version) => version + 1);
+  });
+
   const getFeatureColor = useCallback(
     (featureId: number, tile: Tile3D): Color => {
       const props = tile.content?.propertyTable?.[featureId];
