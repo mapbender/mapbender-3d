@@ -20,6 +20,7 @@
         PRINT_ERROR: "printError",
         RULER_ACTIVATE: "rulerActivate",
         RULER_DEACTIVATE: "rulerDeactivate",
+        RULER_TEXT_UPDATE: "rulerTextUpdate"
     };
 
     class Mb3DView extends MapbenderElement {
@@ -107,6 +108,9 @@
             } else {
                 this._sendInitView();
             }
+
+            // measuring works very different in 2D and 3D, so we reset the ruler when switching to 3D
+            $(document).trigger('mapbender.ruler.reset');
         }
 
         _close() {
@@ -117,6 +121,7 @@
 
             this.mbMap.model.updateDisplayMode('ol');
             this._removeListeners();
+            $(document).trigger('mapbender.ruler.reset');
         }
 
         deactivate() {
@@ -330,6 +335,13 @@
                 sourceElement.cacheFeatureInfo(coordsTransformed, properties);
 
                 this.onFeatureInfoCallback(coordsTransformed.x, coordsTransformed.y);
+            }
+
+            if (data.type === MESSAGE_TYPES.RULER_TEXT_UPDATE) {
+                if (this.isActive) {
+                    this.$element.trigger('mapbender.ruler.updateExternalText', data.payload);
+                }
+                return;
             }
 
         }

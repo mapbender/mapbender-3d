@@ -20,6 +20,7 @@ export const MESSAGE_TYPES = {
   PRINT_ERROR: "printError",
   RULER_ACTIVATE: "rulerActivate",
   RULER_DEACTIVATE: "rulerDeactivate",
+  RULER_TEXT_UPDATE: "rulerTextUpdate",
 } as const;
 
 export type ViewPayload = {
@@ -122,6 +123,7 @@ export type OutboundPayloads = {
   [MESSAGE_TYPES.PRINT_PREVIEW_CHANGED]: PrintPreviewChangedPayload;
   [MESSAGE_TYPES.PRINT_RESULT]: PrintResultPayload;
   [MESSAGE_TYPES.PRINT_ERROR]: PrintErrorPayload;
+  [MESSAGE_TYPES.RULER_TEXT_UPDATE]: string; // html
 };
 
 export type InboundMessageType = keyof InboundPayloads;
