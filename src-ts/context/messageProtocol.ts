@@ -10,6 +10,7 @@ export const MESSAGE_TYPES = {
   UPDATE_LAYERTREE: "updateLayerTree",
   EXIT_3D: "exit3d",
   UPDATE_FEATUREINFO_STATE: "updateFeatureInfoState",
+  FEATURE_INFO_DISMISS: "featureInfoDismiss",
   FEATURE_INFO: "featureInfo",
   ERROR: "error",
   PRINT_PREVIEW_UPDATE: "printPreviewUpdate",
@@ -93,6 +94,7 @@ export type InboundPayloads = {
   [MESSAGE_TYPES.REQUEST_VIEW]: Record<string, never>;
   [MESSAGE_TYPES.UPDATE_LAYERTREE]: MapbenderSourcePayload[];
   [MESSAGE_TYPES.UPDATE_FEATUREINFO_STATE]: FeatureInfoStatePayload;
+  [MESSAGE_TYPES.FEATURE_INFO_DISMISS]: Record<string, never>;
   [MESSAGE_TYPES.PRINT_PREVIEW_UPDATE]: PrintPreviewSettings;
   [MESSAGE_TYPES.PRINT_PREVIEW_END]: Record<string, never>;
   [MESSAGE_TYPES.PRINT_REQUEST]: PrintRequestPayload;

@@ -10,6 +10,7 @@
         EXIT_3D: "exit3d",
         UPDATE_LAYERTREE: "updateLayerTree",
         UPDATE_FEATUREINFO_STATE: "updateFeatureInfoState",
+        FEATURE_INFO_DISMISS: "featureInfoDismiss",
         FEATURE_INFO: "featureInfo",
         ERROR: "error",
         PRINT_PREVIEW_UPDATE: "printPreviewUpdate",
@@ -163,13 +164,15 @@
             this.activateFeatureInfoProxy = (event, data) => {
                 this.onFeatureInfoCallback = data.callback;
                 this._postToFrame(MESSAGE_TYPES.UPDATE_FEATUREINFO_STATE, true);
-            }
-            $(document).on('mapbender.activate-feature-info', this.activateFeatureInfoProxy);
+            };
+            $(document).on('mapbender.featureinfo.activate', this.activateFeatureInfoProxy);
             this.deActivateFeatureInfoProxy = (event, data) => {
                 this.onFeatureInfoCallback = null;
                 this._postToFrame(MESSAGE_TYPES.UPDATE_FEATUREINFO_STATE, false);
-            }
-            $(document).on('mapbender.deactivate-feature-info', this.deActivateFeatureInfoProxy);
+            };
+            $(document).on('mapbender.featureinfo.deactivate', this.deActivateFeatureInfoProxy);
+            this.dismissFeatureInfoProxy = () => this._postToFrame(MESSAGE_TYPES.FEATURE_INFO_DISMISS);
+            $(document).on('mapbender.featureinfo.dismiss', this.dismissFeatureInfoProxy);
 
             this.activatePrintPreviewProxy = (event, data) => {
                 this.printPreviewActive = true;
@@ -205,10 +208,13 @@
                 this.mbMap.element.off('mbmapviewchanged', this.mapViewChangeProxy);
             }
             if (this.activateFeatureInfoProxy) {
-                $(document).off('mapbender.activate-feature-info', this.activateFeatureInfoProxy);
+                $(document).off('mapbender.featureinfo.activate', this.activateFeatureInfoProxy);
             }
             if (this.deActivateFeatureInfoProxy) {
-                $(document).off('mapbender.deactivate-feature-info', this.deActivateFeatureInfoProxy);
+                $(document).off('mapbender.featureinfo.deactivate', this.deActivateFeatureInfoProxy);
+            }
+            if (this.dismissFeatureInfoProxy) {
+                $(document).off('mapbender.featureinfo.dismiss', this.dismissFeatureInfoProxy);
             }
             if (this.activatePrintPreviewProxy) {
                 $(document).off('mapbender.print.activateSelection', this.activatePrintPreviewProxy);
