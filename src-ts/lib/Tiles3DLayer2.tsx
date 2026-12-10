@@ -31,9 +31,12 @@ import {ScenegraphLayer} from '@deck.gl/mesh-layers';
 // Internal MeshLayer supports featureIds + PBR; the public SimpleMeshLayer does not.
 import MeshLayer from '@deck.gl/geo-layers/dist/mesh-layer/mesh-layer.js';
 import {load} from '@loaders.gl/core';
+import {Matrix4} from '@math.gl/core';
 import type {MeshAttributes} from '@loaders.gl/schema';
 import {Tileset3D, Tile3D, TILE_TYPE} from '@loaders.gl/tiles';
 import {Tiles3DLoader} from '@loaders.gl/3d-tiles';
+import {withImplicitTiling} from '../utils/implicitTilingFetch';
+import {withExternalGltfSchemas} from '../utils/externalGltfSchemaFetch';
 
 export type Enhanced3DTilePickingInfo = PickingInfo & {
   sourceTile: Tile3D | null;
@@ -213,12 +216,15 @@ export default class Tile3DLayer2<
   }
 
   private async _loadTileset(tilesetUrl: string): Promise<void> {
-    const {loadOptions = {}} = this.props;
+    const loadOptions = this.props.loadOptions ?? {};
     // @ts-ignore — support both deprecated `loader` and `loaders`
     const loaders = this.props.loader || this.props.loaders;
     const loader = Array.isArray(loaders) ? loaders[0] : loaders;
 
-    const options: any = {loadOptions: {...loadOptions}};
+    const options: any = {loadOptions: {
+      ...loadOptions,
+      core: {...loadOptions.core, fetch: withImplicitTiling(withExternalGltfSchemas(loadOptions.core?.fetch ?? fetch))},
+    }};
     let actualTilesetUrl = tilesetUrl;
 
     if (loader?.preload) {
@@ -233,7 +239,11 @@ export default class Tile3DLayer2<
       Object.assign(options, preloadOptions);
     }
 
-    const tilesetJson = await load(actualTilesetUrl, loader, options.loadOptions);
+    // Tiles3DLoader only auto-detects tileset JSON when the URL contains ".json" (fails for e.g. "?f=json").
+    const tilesetJson = await load(actualTilesetUrl, loader, {
+      ...options.loadOptions,
+      '3d-tiles': {...options.loadOptions['3d-tiles'], isTileset: true},
+    });
     if (!this.internalState) return;
     const tileset3d = new Tileset3D(tilesetJson, {
       onTileLoad: this._onTileLoad.bind(this),
@@ -289,35 +299,16 @@ export default class Tile3DLayer2<
       prim.attributes.BATCHID;
 
     const rawPositions: Float32Array = posAttr.value || posAttr;
-    const rawNormals: Float32Array | undefined = normAttr?.value || normAttr;
+    const rawNormals: ArrayLike<number> | undefined = normAttr?.value || normAttr;
     const indices = prim.indices?.value || prim.indices;
 
-    const node = gltf.nodes?.find((n: any) => n.mesh != null);
-    const nodeMatrix: number[] | undefined = node?.matrix;
-    const positions = new Float32Array(rawPositions.length);
-    const normals = rawNormals ? new Float32Array(rawNormals.length) : undefined;
-
-    if (nodeMatrix && !isIdentityMatrix(nodeMatrix)) {
-      // Apply glTF node transform (affine: M * [x, y, z, 1])
-      for (let i = 0; i < rawPositions.length; i += 3) {
-        const x = rawPositions[i], y = rawPositions[i + 1], z = rawPositions[i + 2];
-        positions[i]     = nodeMatrix[0] * x + nodeMatrix[4] * y + nodeMatrix[8]  * z + nodeMatrix[12];
-        positions[i + 1] = nodeMatrix[1] * x + nodeMatrix[5] * y + nodeMatrix[9]  * z + nodeMatrix[13];
-        positions[i + 2] = nodeMatrix[2] * x + nodeMatrix[6] * y + nodeMatrix[10] * z + nodeMatrix[14];
-      }
-      // Apply upper-3x3 to normals (no translation)
-      if (rawNormals && normals) {
-        for (let i = 0; i < rawNormals.length; i += 3) {
-          const x = rawNormals[i], y = rawNormals[i + 1], z = rawNormals[i + 2];
-          normals[i]     = nodeMatrix[0] * x + nodeMatrix[4] * y + nodeMatrix[8]  * z;
-          normals[i + 1] = nodeMatrix[1] * x + nodeMatrix[5] * y + nodeMatrix[9]  * z;
-          normals[i + 2] = nodeMatrix[2] * x + nodeMatrix[6] * y + nodeMatrix[10] * z;
-        }
-      }
-    } else {
-      positions.set(rawPositions);
-      if (rawNormals && normals) normals.set(rawNormals);
+    // Folded into modelMatrix in float64: node matrices may hold ECEF translations and quantization scales.
+    const world = findMeshWorldMatrix(gltf, gltf.meshes[0]);
+    if (world && content.modelMatrix) {
+      content.modelMatrix = new Matrix4(content.modelMatrix).multiplyRight(world);
     }
+    const positions = Float32Array.from(rawPositions);
+    const normals = rawNormals ? transformNormals(rawNormals, normAttr, world) : undefined;
 
     content.attributes = {
       positions: {size: 3, value: positions},
@@ -341,7 +332,7 @@ export default class Tile3DLayer2<
         const row: Record<string, unknown> = {};
         for (const [key, prop] of Object.entries(pt.properties || {})) {
           const data = (prop as any).data;
-          if (Array.isArray(data)) row[key] = data[i];
+          if (Array.isArray(data) || ArrayBuffer.isView(data)) row[key] = (data as any)[i];
         }
         return row;
       });
@@ -561,12 +552,53 @@ function buildMeshGeometry(
   return attributes;
 }
 
-const IDENTITY_4X4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+function nodeMatrix(node: any): Matrix4 {
+  if (node.matrix) return new Matrix4(node.matrix);
+  const m = new Matrix4();
+  if (node.translation) m.translate(node.translation);
+  if (node.rotation) m.multiplyRight(new Matrix4().fromQuaternion(node.rotation));
+  if (node.scale) m.scale(node.scale);
+  return m;
+}
 
-function isIdentityMatrix(m: ArrayLike<number>): boolean {
-  if (m.length !== 16) return false;
-  for (let i = 0; i < 16; i++) {
-    if (Math.abs(m[i] - IDENTITY_4X4[i]) > 1e-6) return false;
+function findMeshWorldMatrix(gltf: any, mesh: unknown): Matrix4 | null {
+  const visit = (node: any, parent: Matrix4): Matrix4 | null => {
+    const world = new Matrix4(parent).multiplyRight(nodeMatrix(node));
+    if (node.mesh === mesh) return world;
+    for (const child of node.children ?? []) {
+      const found = visit(child, world);
+      if (found) return found;
+    }
+    return null;
+  };
+  const scene = typeof gltf.scene === 'object' ? gltf.scene : gltf.scenes?.[gltf.scene ?? 0];
+  for (const node of scene?.nodes ?? []) {
+    const found = visit(node, new Matrix4());
+    if (found) return found;
   }
-  return true;
+  return null;
+}
+
+const NORMALIZED_MAX: Record<string, number> = {Int8Array: 127, Uint8Array: 255, Int16Array: 32767, Uint16Array: 65535};
+
+function transformNormals(raw: ArrayLike<number>, accessor: any, world: Matrix4 | null): Float32Array {
+  const normals = Float32Array.from(raw);
+  if (accessor?.normalized) {
+    const max = NORMALIZED_MAX[raw.constructor.name] ?? 1;
+    for (let i = 0; i < normals.length; i++) normals[i] = Math.max(normals[i] / max, -1);
+  }
+  if (!world) return normals;
+  // Normals use the inverse transpose so non-uniform (quantization) scales keep them perpendicular.
+  const m = new Matrix4(world).invert().transpose();
+  for (let i = 0; i < normals.length; i += 3) {
+    const x = normals[i], y = normals[i + 1], z = normals[i + 2];
+    const nx = m[0] * x + m[4] * y + m[8] * z;
+    const ny = m[1] * x + m[5] * y + m[9] * z;
+    const nz = m[2] * x + m[6] * y + m[10] * z;
+    const length = Math.hypot(nx, ny, nz) || 1;
+    normals[i] = nx / length;
+    normals[i + 1] = ny / length;
+    normals[i + 2] = nz / length;
+  }
+  return normals;
 }
