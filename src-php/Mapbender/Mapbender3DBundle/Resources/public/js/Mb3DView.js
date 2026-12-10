@@ -18,6 +18,8 @@
         PRINT_PREVIEW_CHANGED: "printPreviewChanged",
         PRINT_RESULT: "printResult",
         PRINT_ERROR: "printError",
+        RULER_ACTIVATE: "rulerActivate",
+        RULER_DEACTIVATE: "rulerDeactivate",
     };
 
     class Mb3DView extends MapbenderElement {
@@ -27,7 +29,7 @@
             this.$toggle = null;
             this.$panel = null;
             this.$frame = null;
-            this.frameLoaded = false;
+            this.frameInitialised = false;
             this.isActive = false;
             this.last3dView = null;
             this.applyOnNext3dView = false;
@@ -59,7 +61,6 @@
 
             this.$toggle.text(this.options.buttonLabel || '3D');
             this.$toggle.on('click', this._toggle.bind(this));
-            this.$frame.on('load', this._handleFrameLoad.bind(this));
 
             this.messageProxy = this._handleFrameMessage.bind(this);
             window.addEventListener('message', this.messageProxy);
@@ -101,9 +102,8 @@
             this._addListeners();
             this.mbMap.model.updateDisplayMode('3d');
 
-            if (!this.frameLoaded) {
+            if (!this.frameInitialised) {
                 this.$frame.attr('src', this.options.iframeUrl);
-                this._postLayertree();
             } else {
                 this._sendInitView();
             }
@@ -134,7 +134,7 @@
             if (this.pendingPrint) {
                 return [];
             }
-            if (!this.isActive || !this.frameLoaded || !this.$frame?.get(0)?.contentWindow) {
+            if (!this.isActive || !this.frameInitialised || !this.$frame?.get(0)?.contentWindow) {
                 throw new Error('3D view is not ready for printing.');
             }
 
@@ -173,7 +173,7 @@
             $(document).on('mapbender.print.activateSelection', this.activatePrintPreviewProxy);
             this.deactivatePrintPreviewProxy = () => {
                 this.printPreviewActive = false;
-                this._postToFrame(MESSAGE_TYPES.PRINT_PREVIEW_END, {});
+                this._postToFrame(MESSAGE_TYPES.PRINT_PREVIEW_END);
             };
             $(document).on('mapbender.print.deactivateSelection', this.deactivatePrintPreviewProxy);
             this.updatePrintPreviewProxy = (event, data) => {
@@ -185,6 +185,11 @@
                 'mapbender.print.settingsChanged mapbender.print.templateSizeChanged',
                 this.updatePrintPreviewProxy
             );
+
+            this.deActivateRulerProxy = (event, data) => this._postToFrame(MESSAGE_TYPES.RULER_DEACTIVATE);
+            $(document).on('mapbender.ruler.deactivate', this.deActivateRulerProxy);
+            this.activateRulerProxy = (event, data) => this._postToFrame(MESSAGE_TYPES.RULER_ACTIVATE, data);
+            $(document).on('mapbender.ruler.activate', this.activateRulerProxy);
         }
 
         _removeListeners() {
@@ -212,21 +217,24 @@
                     this.updatePrintPreviewProxy
                 );
             }
+            if (this.deActivateRulerProxy) {
+                $(document).off('mapbender.ruler.deactivate', this.deActivateRulerProxy);
+            }
+            if (this.activateRulerProxy) {
+                $(document).off('mapbender.ruler.activate', this.activateRulerProxy);
+            }
             this.printPreviewActive = false;
         }
 
         _handleFrameLoad() {
-            this.frameLoaded = true;
-            if (this.isActive) {
-                this._sendInitView();
-            }
+            this.frameInitialised = true;
         }
 
         _handleMapViewChanged() {
-            if (!this.isActive || !this.frameLoaded) {
+            if (!this.isActive || !this.frameInitialised) {
                 return;
             }
-            this._sendInitView();
+            this._postToFrame(MESSAGE_TYPES.INIT_VIEW, this._collect2dViewFor3d());
         }
 
         _handleFrameMessage(event) {
@@ -257,7 +265,12 @@
                 return;
             }
 
-            if (!this.frameLoaded) {
+            if (data.type === MESSAGE_TYPES.READY && this.isActive) {
+                this.frameInitialised = true;
+                this._sendInitView();
+            }
+
+            if (!this.frameInitialised) {
                 return;
             }
 
@@ -303,9 +316,6 @@
                 }
             }
 
-            if (data.type === MESSAGE_TYPES.READY && this.isActive) {
-                this._sendInitView();
-            }
             if (data.type === MESSAGE_TYPES.FEATURE_INFO && this.onFeatureInfoCallback) {
                 const payload = data.payload;
                 const coordsTransformed = Mapbender.mapEngine.transformCoordinate({
@@ -334,7 +344,7 @@
         }
 
         _request3dViewForCloseSync() {
-            if (!this.frameLoaded) {
+            if (!this.frameInitialised) {
                 return;
             }
             this.applyOnNext3dView = true;
@@ -352,24 +362,28 @@
         }
 
         _sendInitView() {
-            var payload = this._collect2dViewFor3d();
-            if (!payload) {
-                return;
-            }
-            this._postToFrame(MESSAGE_TYPES.INIT_VIEW, payload);
+            this._postToFrame(MESSAGE_TYPES.INIT_VIEW, this._collect2dViewFor3d());
             this._postLayertree();
-            Mapbender.elementRegistry.waitReady('.mb-element-featureinfo').then((fi) => {
+            Mapbender.elementRegistry.waitReady('.mb-element-featureinfo', true).then((fi) => {
                 this._postToFrame(MESSAGE_TYPES.UPDATE_FEATUREINFO_STATE, fi.isActive);
                 if (fi.isActive) {
                     this.onFeatureInfoCallback = (x, y) => fi._triggerFeatureInfo(x, y);
                 }
             });
 
-            Mapbender.elementRegistry.waitReady('.mb-element-printclient').then((printElement) => {
+            Mapbender.elementRegistry.waitReady('.mb-element-printclient', true).then((printElement) => {
                 if (printElement.selectionActive) {
                     this.activatePrintPreviewProxy(null, printElement.getPrintPreviewSettings());
                 } else {
                     this._postToFrame(MESSAGE_TYPES.PRINT_PREVIEW_END, {});
+                }
+            });
+
+            Mapbender.elementRegistry.waitReady('.mb-element-ruler', true).then((rulerElement) => {
+                if (rulerElement.isActive()) {
+                    this._postToFrame(MESSAGE_TYPES.RULER_ACTIVATE, rulerElement.options);
+                } else {
+                    this._postToFrame(MESSAGE_TYPES.RULER_DEACTIVATE, {});
                 }
             });
         }

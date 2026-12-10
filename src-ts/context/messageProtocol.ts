@@ -18,6 +18,8 @@ export const MESSAGE_TYPES = {
   PRINT_PREVIEW_CHANGED: "printPreviewChanged",
   PRINT_RESULT: "printResult",
   PRINT_ERROR: "printError",
+  RULER_ACTIVATE: "rulerActivate",
+  RULER_DEACTIVATE: "rulerDeactivate",
 } as const;
 
 export type ViewPayload = {
@@ -75,6 +77,16 @@ export type PrintResultPayload = {
 };
 export type PrintErrorPayload = { requestId: string; message: string };
 
+export type RulerOptionsPayload = {
+  type: "area" | "line";
+  fillColor: string; // may include alpha channel, e.g. "#ff000080" or rgba(100, 200, 255, 0.5)
+  fontColor: string; // may include alpha channel
+  fontSize: number; // pixels
+  strokeColor: string; // may include alpha channel
+  strokeWidth: number; // pixels
+  strokeWidthWhileDrawing: number; // pixels
+};
+
 export type InboundPayloads = {
   [MESSAGE_TYPES.INIT_VIEW]: ViewPayload;
   [MESSAGE_TYPES.REQUEST_VIEW]: Record<string, never>;
@@ -83,6 +95,8 @@ export type InboundPayloads = {
   [MESSAGE_TYPES.PRINT_PREVIEW_UPDATE]: PrintPreviewSettings;
   [MESSAGE_TYPES.PRINT_PREVIEW_END]: Record<string, never>;
   [MESSAGE_TYPES.PRINT_REQUEST]: PrintRequestPayload;
+  [MESSAGE_TYPES.RULER_ACTIVATE]: RulerOptionsPayload;
+  [MESSAGE_TYPES.RULER_DEACTIVATE]: Record<string, never>;
 };
 
 export interface FeatureInfoPayload{
