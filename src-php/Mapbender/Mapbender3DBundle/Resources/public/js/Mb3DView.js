@@ -358,20 +358,17 @@
             }
             this._postToFrame(MESSAGE_TYPES.INIT_VIEW, payload);
             this._postLayertree();
-            this._syncPrintPreviewSettings();
             Mapbender.elementRegistry.waitReady('.mb-element-featureinfo').then((fi) => {
                 this._postToFrame(MESSAGE_TYPES.UPDATE_FEATUREINFO_STATE, fi.isActive);
                 if (fi.isActive) {
                     this.onFeatureInfoCallback = (x, y) => fi._triggerFeatureInfo(x, y);
                 }
             });
-        }
 
-        _syncPrintPreviewSettings() {
-            this.printPreviewActive = false;
-            $(document).trigger('mapbender.print.requestPreviewSettings');
-            setTimeout(() => {
-                if (!this.printPreviewActive) {
+            Mapbender.elementRegistry.waitReady('.mb-element-printclient').then((printElement) => {
+                if (printElement.selectionActive) {
+                    this.activatePrintPreviewProxy(null, printElement.getPrintPreviewSettings());
+                } else {
                     this._postToFrame(MESSAGE_TYPES.PRINT_PREVIEW_END, {});
                 }
             });
