@@ -252,26 +252,26 @@ export default function ConfiguredLayers({
     }, [config.layers, deckGlLayerArray, setDeckGlLayerArray]);
 
     useEffect(() => {
-        if (!map) return;
-        let previous: unknown;
-        let applied = false;
+        if (!map || !hasBuildings) return;
+        const hidden = new Set<string>();
+        // Overlay styles prefix layer ids, so match 2.5D buildings by type; re-run because setStyle brings fresh layers.
         const update = () => {
-            if (!hasBuildings || applied || !map.getLayer("building-3d"))
-                return;
-            previous = map.getLayoutProperty("building-3d", "visibility");
-            map.setLayoutProperty("building-3d", "visibility", "none");
-            applied = true;
+            for (const id of map.getLayersOrder()) {
+                if (
+                    map.getLayer(id)?.type === "fill-extrusion" &&
+                    map.getLayoutProperty(id, "visibility") !== "none"
+                ) {
+                    map.setLayoutProperty(id, "visibility", "none");
+                    hidden.add(id);
+                }
+            }
         };
         update();
         map.on("styledata", update);
         return () => {
             map.off("styledata", update);
-            if (applied && map.getLayer("building-3d")) {
-                map.setLayoutProperty(
-                    "building-3d",
-                    "visibility",
-                    previous ?? "visible",
-                );
+            for (const id of hidden) {
+                if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "visible");
             }
         };
     }, [hasBuildings, map]);
