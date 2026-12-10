@@ -34,6 +34,7 @@ export type ViewPayload = {
 
 export type MapbenderSourcePayload = {
   id: string | number;
+  baseSource: boolean;
   name: string;
   type: "3dtiles" | "wms" | "vector_tiles";
   variant?: "lod2" | "textured_mesh" | "pointcloud";
