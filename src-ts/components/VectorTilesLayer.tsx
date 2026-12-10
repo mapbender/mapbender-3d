@@ -132,15 +132,9 @@ export default function VectorTilesLayer({ source, onStatus, onLayerIds }: {
         onStatus(source, "loaded");
       }
     };
-    const handleError = (rawEvent: unknown) => {
-      const event = rawEvent as { sourceId?: string; error?: Error };
-      if (event.sourceId && sourceIds.includes(event.sourceId)) onStatus(source, "error", event.error?.message);
-    };
     map.on("sourcedata", handleSourceData);
-    map.on("error", handleError);
-    return () => {
+      return () => {
       map.off("sourcedata", handleSourceData);
-      map.off("error", handleError);
     };
   }, [groups, map, onStatus, source]);
 
