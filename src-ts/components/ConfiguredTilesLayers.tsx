@@ -1,4 +1,4 @@
-import { useContext, useEffect } from "react";
+import { memo, useContext, useEffect } from "react";
 import { useMap } from "@mapcomponents/react-maplibre";
 import { DeckGlContext } from "@mapcomponents/deck-gl";
 import type { LayersConfig, TilesSource } from "../config/layers";
@@ -18,14 +18,15 @@ export function orderConfiguredLayers<Layer extends { id: string }>(layers: Laye
   return ordered.some((layer, index) => layer !== layers[index]) ? ordered : layers;
 }
 
-function ConfiguredLayer({ source, onStatus }: { source: TilesSource; onStatus: LayerStatusHandler }) {
+const ConfiguredLayer = memo(function ConfiguredLayer({ source, onStatus }: { source: TilesSource; onStatus: LayerStatusHandler }) {
   useEffect(() => onStatus(source, "loading"), [source.id, source.type, source.url, onStatus]);
+console.log(source.type)
   switch (source.type) {
     case "LOD2": return <BuildingTilesLayer source={source} onStatus={onStatus} />;
     case "textured_mesh":
     case "pointcloud": return <TilesetLayer source={source} onStatus={onStatus} />;
   }
-}
+});
 
 export default function ConfiguredTilesLayers({ config, onStatus }: {
   config: LayersConfig;
