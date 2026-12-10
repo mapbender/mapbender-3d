@@ -4,3 +4,5 @@ node_modules
 /src-ts/public/testPointcloud/
 /src-php/Mapbender/Mapbender3DBundle/Resources/public/iframe/
 .vscode
+/docs/
+/docs/
