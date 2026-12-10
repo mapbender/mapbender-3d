@@ -2,6 +2,7 @@
     'use strict';
 
     const CHANNEL = 'mb-3dview';
+    const LAYERTREE_UPDATE_DEBOUNCE_MS = 10;
     const MESSAGE_TYPES = {
         INIT_VIEW: 'initView',
         REQUEST_VIEW: 'requestView',
@@ -36,6 +37,7 @@
             this.last3dView = null;
             this.applyOnNext3dView = false;
             this.closeSyncTimer = null;
+            this.layertreeUpdateTimer = null;
             this.mapViewChangeProxy = null;
             this.mapSourceChangeProxy = null;
             this.messageProxy = null;
@@ -83,6 +85,7 @@
             if (this.closeSyncTimer) {
                 window.clearTimeout(this.closeSyncTimer);
             }
+            this._cancelPendingLayertreeUpdate();
         }
 
         _toggle() {
@@ -156,7 +159,7 @@
         }
 
         _addListeners() {
-            this.mapSourceChangeProxy = this._postLayertree.bind(this);
+            this.mapSourceChangeProxy = this._scheduleLayertreeUpdate.bind(this);
             this.mbMap.element.on(this.resendLayertreeOn, this.mapSourceChangeProxy);
 
             this.mapViewChangeProxy = this._handleMapViewChanged.bind(this);
@@ -204,6 +207,7 @@
             if (this.mapSourceChangeProxy) {
                 this.mbMap.element.off(this.resendLayertreeOn, this.mapSourceChangeProxy);
             }
+            this._cancelPendingLayertreeUpdate();
             if (this.mapViewChangeProxy) {
                 this.mbMap.element.off('mbmapviewchanged', this.mapViewChangeProxy);
             }
@@ -410,6 +414,21 @@
             const layertree = this._getLayertreePayload();
             ;
             this._postToFrame(MESSAGE_TYPES.UPDATE_LAYERTREE, layertree);
+        }
+
+        _scheduleLayertreeUpdate() {
+            this._cancelPendingLayertreeUpdate();
+            this.layertreeUpdateTimer = window.setTimeout(() => {
+                this.layertreeUpdateTimer = null;
+                this._postLayertree();
+            }, LAYERTREE_UPDATE_DEBOUNCE_MS);
+        }
+
+        _cancelPendingLayertreeUpdate() {
+            if (this.layertreeUpdateTimer) {
+                window.clearTimeout(this.layertreeUpdateTimer);
+                this.layertreeUpdateTimer = null;
+            }
         }
 
         _getLayertreePayload() {
