@@ -3,8 +3,11 @@ import type { PrintPreviewSettings } from "../context/messageProtocol";
 import type { PrintFrameLayout } from "./printFrameGeometry";
 
 const RENDER_TIMEOUT_MS = 10_000;
-// The 3D map repaints continuously, so wait for a few fresh frames instead of a quiet period.
 const FRAMES_BEFORE_CAPTURE = 3;
+// MapLibre's default canvas limit (4096) is too small for high-DPI prints; the GPU still clamps further.
+export const MAX_CANVAS_SIZE = 16384;
+// Chrome refuses WebGL drawing buffers above ~2^25 pixels and silently shrinks them.
+const MAX_CANVAS_AREA = 32_000_000;
 
 export type CapturedPrintImage = {
   image: string;
@@ -12,6 +15,48 @@ export type CapturedPrintImage = {
   height: number;
   dpi: number;
 };
+
+export type PrintResolution = {
+  /** Drawing-buffer pixels per CSS pixel needed to reach the requested DPI, limited by the canvas caps. */
+  pixelRatio: number;
+  /** DPI that can actually be delivered for the current view. */
+  dpi: number;
+  limited: boolean;
+};
+
+export function getPrintResolution(
+  map: Map,
+  layout: PrintFrameLayout,
+  settings: PrintPreviewSettings,
+): PrintResolution {
+  const { clientWidth, clientHeight } = map.getContainer();
+  const paperWidthPx = (settings.width * 1000 * settings.quality) / 25.4;
+  const wantedRatio = paperWidthPx / layout.width;
+  const maxRatio = Math.min(
+    MAX_CANVAS_SIZE / clientWidth,
+    MAX_CANVAS_SIZE / clientHeight,
+    Math.sqrt(MAX_CANVAS_AREA / (clientWidth * clientHeight)),
+  );
+  const pixelRatio = Math.min(wantedRatio, maxRatio);
+  return {
+    pixelRatio,
+    dpi: (layout.width * pixelRatio * 25.4) / (settings.width * 1000),
+    limited: wantedRatio > maxRatio,
+  };
+}
+
+type DeckLike = {
+  device?: { getDefaultCanvasContext?: () => { setDrawingBufferSize(width: number, height: number): void } };
+};
+
+// luma.gl only re-reads the canvas size on CSS resizes, so deck.gl keeps drawing at the old size
+// after MapLibre changes its pixel ratio. The MapboxOverlay stores its Deck instance as `map.__deck`.
+function setPixelRatio(map: Map, pixelRatio: number) {
+  map.setPixelRatio(pixelRatio);
+  const canvas = map.getCanvas();
+  const deck = (map as unknown as { __deck?: DeckLike | null }).__deck;
+  deck?.device?.getDefaultCanvasContext?.().setDrawingBufferSize(canvas.width, canvas.height);
+}
 
 function waitForRender(map: Map): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -40,7 +85,6 @@ function waitForRender(map: Map): Promise<void> {
   });
 }
 
-// Screen resolution only: deck.gl ignores MapLibre's pixel-ratio override, so upscaling misaligns the 3D tiles.
 export async function capturePrintImage(
   map: Map,
   layout: PrintFrameLayout,
@@ -49,30 +93,45 @@ export async function capturePrintImage(
   if (!(layout.width > 0 && layout.height > 0)) {
     throw new Error("The requested print frame has invalid dimensions.");
   }
-  if (map.getContainer().clientWidth === 0) {
+  const { clientWidth, clientHeight } = map.getContainer();
+  if (clientWidth === 0 || clientHeight === 0) {
     throw new Error("The 3D view is not visible.");
   }
 
-  await waitForRender(map);
+  const originalPixelRatio = map.getPixelRatio();
+  const target = getPrintResolution(map, layout, settings);
+  const renderRatio = Math.max(target.pixelRatio, originalPixelRatio);
 
-  const source = map.getCanvas();
-  const pixelRatio = source.width / map.getContainer().clientWidth;
-  const width = Math.max(1, Math.round(layout.width * pixelRatio));
-  const height = Math.max(1, Math.round(layout.height * pixelRatio));
-  const output = document.createElement("canvas");
-  output.width = width;
-  output.height = height;
-  const context = output.getContext("2d");
-  if (!context) throw new Error("Could not create the print image canvas.");
+  try {
+    if (renderRatio !== originalPixelRatio) setPixelRatio(map, renderRatio);
+    await waitForRender(map);
 
-  context.translate(width / 2, height / 2);
-  context.rotate((-settings.rotation * Math.PI) / 180);
-  context.drawImage(source, -layout.x * pixelRatio, -layout.y * pixelRatio);
+    const source = map.getCanvas();
 
-  return {
-    image: output.toDataURL("image/jpeg", 0.92),
-    width,
-    height,
-    dpi: (width * 25.4) / (settings.width * 1000),
-  };
+    const outputRatio = Math.min(target.pixelRatio, source.width / clientWidth);
+    const width = Math.max(1, Math.round(layout.width * outputRatio));
+    const height = Math.max(1, Math.round(layout.height * outputRatio));
+    const output = document.createElement("canvas");
+    output.width = width;
+    output.height = height;
+    const context = output.getContext("2d");
+    if (!context) throw new Error("Could not create the print image canvas.");
+
+    context.imageSmoothingQuality = "high";
+    context.translate(width / 2, height / 2);
+    context.scale(width / layout.width, height / layout.height);
+    context.rotate((-settings.rotation * Math.PI) / 180);
+    context.drawImage(source, -layout.x, -layout.y, clientWidth, clientHeight);
+
+    const image = output.toDataURL("image/jpeg", 0.92);
+    if (!image.startsWith("data:image/jpeg")) {
+      throw new Error("The print image is too large for the browser. Reduce the print DPI or paper size.");
+    }
+    return { image, width, height, dpi: (width * 25.4) / (settings.width * 1000) };
+  } finally {
+    if (map.getPixelRatio() !== originalPixelRatio) {
+      setPixelRatio(map, originalPixelRatio);
+      map.triggerRepaint();
+    }
+  }
 }

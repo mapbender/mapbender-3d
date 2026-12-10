@@ -12,6 +12,7 @@ import useLayerTreeBridge from "./context/useLayerTreeBridge";
 import useLayerErrorBridge from "./context/useLayerErrorBridge";
 import usePrintBridge from "./context/usePrintBridge";
 import PrintFrame from "./components/PrintFrame";
+import { MAX_CANVAS_SIZE } from "./utils/capturePrintImage";
 
 const primaryButtonStyle = {
     minWidth: "48px",
@@ -61,6 +62,7 @@ const App = () => {
                         pitch: 65,
                         bearing: 20,
                         canvasContextAttributes: { preserveDrawingBuffer: true },
+                        maxCanvasSize: [MAX_CANVAS_SIZE, MAX_CANVAS_SIZE],
                         attributionControl: {
                             compact: false,
                         },
