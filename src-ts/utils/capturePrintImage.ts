@@ -117,6 +117,9 @@ export async function capturePrintImage(
     const context = output.getContext("2d");
     if (!context) throw new Error("Could not create the print image canvas.");
 
+    // JPEG has no alpha: transparent map areas would otherwise turn black.
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, width, height);
     context.imageSmoothingQuality = "high";
     context.translate(width / 2, height / 2);
     context.scale(width / layout.width, height / layout.height);
