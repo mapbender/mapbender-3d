@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { TilesSource } from "./layers";
-import type { LayerStatusHandler } from "../components/ConfiguredTilesLayers";
+import type { LayerStatusHandler } from "../components/ConfiguredLayers";
 import { withImplicitTiling } from "../utils/implicitTilingFetch";
 
 type RootOptions = { core: { fetch: typeof fetch }; "3d-tiles": { isTileset: boolean } };

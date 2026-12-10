@@ -8,7 +8,7 @@ import { useMessage, usePostMessage } from "../context/MessageContext";
 import { MESSAGE_TYPES } from "../context/messageProtocol";
 import { getBuildingFeatureColor } from "../config/layers";
 import type { BuildingSource, RGBColor } from "../config/layers";
-import type { LayerStatusHandler } from "./ConfiguredTilesLayers";
+import type { LayerStatusHandler } from "./ConfiguredLayers";
 
 type Props = { source: BuildingSource; onStatus: LayerStatusHandler };
 

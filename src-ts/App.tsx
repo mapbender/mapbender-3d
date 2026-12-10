@@ -4,7 +4,7 @@ import {
     useMap,
 } from "@mapcomponents/react-maplibre";
 import { Button, Typography } from "@mui/material";
-import ConfiguredTilesLayers from "./components/ConfiguredTilesLayers";
+import ConfiguredLayers from "./components/ConfiguredLayers";
 import useLayersConfig from "./config/useLayersConfig";
 import Light from "./Light";
 import useMapViewBridge from "./context/useMapViewBridge";
@@ -55,7 +55,6 @@ const App = () => {
                 <MapLibreMap
                     mapId="3d-map"
                     options={{
-                        style: "https://wms.wheregroup.com/tileserver/style/osm-liberty.json",
                         center: [9.9843, 53.543328],
                         zoom: 16,
                         maxZoom: 22,
@@ -75,7 +74,7 @@ const App = () => {
                         right: 0,
                     }}
                 />
-                <ConfiguredTilesLayers config={config} onStatus={onStatus} />
+                <ConfiguredLayers config={config} onStatus={onStatus} />
                 <Light />
                 {mapHook.map && print.settings && print.layout && (
                     <PrintFrame

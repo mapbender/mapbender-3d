@@ -36,7 +36,34 @@ export default function mapMapbenderSources(payload: unknown): unknown {
 
   const layers: unknown[] = [];
   for (const candidate of payload) {
-    if (!isRecord(candidate) || candidate.type !== "3dtiles") continue;
+    if (!isRecord(candidate)) continue;
+
+    if (candidate.type === "wms" || candidate.type === "vector_tiles") {
+      let normalizedUrl = candidate.url;
+      if (typeof candidate.url === "string") {
+        try {
+          const url = new URL(candidate.url);
+          url.searchParams.delete("_OLSALT");
+          normalizedUrl = url.href;
+        } catch {
+          normalizedUrl = candidate.url;
+        }
+      }
+      layers.push({
+        id: typeof candidate.id === "string" || typeof candidate.id === "number"
+          ? String(candidate.id)
+          : candidate.id,
+        type: candidate.type,
+        name: candidate.name,
+        url: normalizedUrl,
+        opacity: candidate.opacity,
+        visible: true,
+        background: candidate.background === true,
+      });
+      continue;
+    }
+
+    if (candidate.type !== "3dtiles") continue;
 
     const base = {
       id: typeof candidate.id === "string" || typeof candidate.id === "number"

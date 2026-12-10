@@ -35,6 +35,7 @@ export type MapbenderSourcePayload = {
   variant?: "lod2" | "textured_mesh" | "pointcloud";
   url: string;
   opacity: number;
+  background?: boolean;
   style?: {
     mappingProperty: string;
     buildingIdProperty: string;
