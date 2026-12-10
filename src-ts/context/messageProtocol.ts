@@ -22,6 +22,9 @@ export const MESSAGE_TYPES = {
   RULER_ACTIVATE: "rulerActivate",
   RULER_DEACTIVATE: "rulerDeactivate",
   RULER_TEXT_UPDATE: "rulerTextUpdate",
+  COORDINATES_UTILITY_ACTIVATE: "coordinatesUtilityActivate",
+  COORDINATES_UTILITY_DEACTIVATE: "coordinatesUtilityDeactivate",
+  COORDINATES_UTILITY_MAP_CLICK: "coordinatesUtilityMapClick",
 } as const;
 
 export type ViewPayload = {
@@ -90,6 +93,12 @@ export type RulerOptionsPayload = {
   strokeWidthWhileDrawing: number; // pixels
 };
 
+export type CoordinatesUtilityMapClickPayload = {
+  x: number;
+  y: number;
+  srs: string; // e.g. "EPSG:4326"
+};
+
 export type InboundPayloads = {
   [MESSAGE_TYPES.INIT_VIEW]: ViewPayload;
   [MESSAGE_TYPES.REQUEST_VIEW]: Record<string, never>;
@@ -101,6 +110,8 @@ export type InboundPayloads = {
   [MESSAGE_TYPES.PRINT_REQUEST]: PrintRequestPayload;
   [MESSAGE_TYPES.RULER_ACTIVATE]: RulerOptionsPayload;
   [MESSAGE_TYPES.RULER_DEACTIVATE]: Record<string, never>;
+  [MESSAGE_TYPES.COORDINATES_UTILITY_ACTIVATE]: Record<string, never>;
+  [MESSAGE_TYPES.COORDINATES_UTILITY_DEACTIVATE]: Record<string, never>;
 };
 
 export interface FeatureInfoPayload{
@@ -127,6 +138,7 @@ export type OutboundPayloads = {
   [MESSAGE_TYPES.PRINT_RESULT]: PrintResultPayload;
   [MESSAGE_TYPES.PRINT_ERROR]: PrintErrorPayload;
   [MESSAGE_TYPES.RULER_TEXT_UPDATE]: string; // html
+  [MESSAGE_TYPES.COORDINATES_UTILITY_MAP_CLICK]: CoordinatesUtilityMapClickPayload;
 };
 
 export type InboundMessageType = keyof InboundPayloads;
