@@ -46,12 +46,9 @@ class ThreeDTilesSource extends Mapbender.Source {
 
     cacheFeatureInfo(click, properties) {
         this.cachedFeatureInfo[click.x + "/" + click.y] = properties;
-        console.log(this.cachedFeatureInfo);
     }
 
     loadFeatureInfo(mapModel, x, y, options, elementId) {
-        console.log(mapModel, x, y, options);
-
         if (this.cachedFeatureInfo && this.cachedFeatureInfo[x + "/" + y]) {
             const properties = this.cachedFeatureInfo[x + "/" + y];
             const featureContent = this.createFeatureInfoForProperties(properties, x, y, mapModel.getCurrentProjectionCode());
