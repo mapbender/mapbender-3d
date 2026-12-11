@@ -122,18 +122,13 @@ class ThreeDTilesSource extends Mapbender.Source {
     }
 
     toJSON(mode) {
+        const json = super.toJSON(mode);
         if (mode !== '3d') {
-            return super.toJSON(mode);
+            return json;
         }
 
-        const json = {
-            id: this.id,
-            type: '3dtiles',
-            name: this.options.title,
-            variant: this.options.variant,
-            url: this.options.jsonUrl,
-            opacity: this.options.opacity,
-        };
+        json.variant = this.options.variant;
+        json.url = this.options.jsonUrl;
 
         if (json.variant === 'pointcloud') {
             json.pointSize = this.options.pointSize;
