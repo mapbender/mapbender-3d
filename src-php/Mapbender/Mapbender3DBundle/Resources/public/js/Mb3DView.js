@@ -22,7 +22,10 @@
         PRINT_ERROR: "printError",
         RULER_ACTIVATE: "rulerActivate",
         RULER_DEACTIVATE: "rulerDeactivate",
-        RULER_TEXT_UPDATE: "rulerTextUpdate"
+        RULER_TEXT_UPDATE: "rulerTextUpdate",
+        COORDINATES_UTILITY_ACTIVATE: "coordinatesUtilityActivate",
+        COORDINATES_UTILITY_DEACTIVATE: "coordinatesUtilityDeactivate",
+        COORDINATES_UTILITY_MAP_CLICK: "coordinatesUtilityMapClick"
     };
 
     class Mb3DView extends MapbenderElement {
@@ -201,6 +204,10 @@
             $(document).on('mapbender.ruler.deactivate', this.deActivateRulerProxy);
             this.activateRulerProxy = (event, data) => this._postToFrame(MESSAGE_TYPES.RULER_ACTIVATE, data);
             $(document).on('mapbender.ruler.activate', this.activateRulerProxy);
+            this.activateCoordinatesUtilityProxy = () => this._postToFrame(MESSAGE_TYPES.COORDINATES_UTILITY_ACTIVATE);
+            $(document).on('mapbender.coordinatesutility.activate', this.activateCoordinatesUtilityProxy);
+            this.deactivateCoordinatesUtilityProxy = () => this._postToFrame(MESSAGE_TYPES.COORDINATES_UTILITY_DEACTIVATE);
+            $(document).on('mapbender.coordinatesutility.deactivate', this.deactivateCoordinatesUtilityProxy);
         }
 
         _removeListeners() {
@@ -237,6 +244,12 @@
             }
             if (this.activateRulerProxy) {
                 $(document).off('mapbender.ruler.activate', this.activateRulerProxy);
+            }
+            if (this.activateCoordinatesUtilityProxy) {
+                $(document).off('mapbender.coordinatesutility.activate', this.activateCoordinatesUtilityProxy);
+            }
+            if (this.deactivateCoordinatesUtilityProxy) {
+                $(document).off('mapbender.coordinatesutility.deactivate', this.deactivateCoordinatesUtilityProxy);
             }
             this.printPreviewActive = false;
         }
@@ -354,6 +367,13 @@
                 return;
             }
 
+            if (data.type === MESSAGE_TYPES.COORDINATES_UTILITY_MAP_CLICK) {
+                if (this.isActive) {
+                    this.$element.trigger('mapbender.coordinatesutility.onmapclick', data.payload);
+                }
+                return;
+            }
+
         }
 
         _closeFromIframeSwitch() {
@@ -407,6 +427,12 @@
                 } else {
                     this._postToFrame(MESSAGE_TYPES.RULER_DEACTIVATE, {});
                 }
+            });
+
+            Mapbender.elementRegistry.waitReady('.mb-element-coordinatesutility', true).then((element) => {
+                this._postToFrame(element.isActive()
+                    ? MESSAGE_TYPES.COORDINATES_UTILITY_ACTIVATE
+                    : MESSAGE_TYPES.COORDINATES_UTILITY_DEACTIVATE);
             });
         }
 
