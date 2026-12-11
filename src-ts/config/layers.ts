@@ -28,8 +28,8 @@ export type BuildingSource = BaseSource & {
 export type TexturedMeshSource = BaseSource & { type: "textured_mesh" };
 export type PointCloudSource = BaseSource & { type: "pointcloud"; pointSize: number };
 export type TilesSource = BuildingSource | TexturedMeshSource | PointCloudSource;
-export type WmsSource = BaseSource & { type: "wms"; background: boolean };
-export type VectorTilesSource = BaseSource & { type: "vector_tiles"; background: boolean };
+export type WmsSource = BaseSource & { type: "wms"; baseSource: boolean };
+export type VectorTilesSource = BaseSource & { type: "vector_tiles"; baseSource: boolean };
 export type LayerSource = TilesSource | WmsSource | VectorTilesSource;
 export type LayersConfig = { layers: LayerSource[] };
 
@@ -134,8 +134,9 @@ export function parseLayersConfig(value: unknown): LayersConfig {
         break;
       case "wms":
       case "vector_tiles":
-        if (typeof source.background !== "boolean") {
-          throw new Error(`${source.name}: background must be a boolean.`);
+        if (typeof source.baseSource !== "boolean") {
+            console.log(source)
+          throw new Error(`${source.name}: baseSource must be a boolean, it is a ${typeof source.baseSource} .`);
         }
         break;
       default:

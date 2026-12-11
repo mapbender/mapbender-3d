@@ -83,7 +83,7 @@ const ConfiguredLayer = memo(function ConfiguredLayer({
                 />
             );
         case "vector_tiles":
-            return source.background ? null : (
+            return source.baseSource ? null : (
                 <VectorTilesLayer
                     source={source}
                     onStatus={onStatus}
@@ -153,10 +153,10 @@ function useMapLibreLayerOrder(
     useEffect(() => {
         if (!map) return;
         const backgroundWms = sources.filter(
-            (source) => source.type === "wms" && source.background,
+            (source) => source.type === "wms" && source.baseSource,
         );
         const overlays = sources.filter(
-            (source) => source.type !== "wms" || !source.background,
+            (source) => source.type !== "wms" || !source.baseSource,
         );
         const orderedIds = [...backgroundWms, ...overlays].flatMap(
             (source) => layerIdsBySource[source.id] ?? [],
@@ -212,7 +212,7 @@ export default function ConfiguredLayers({
             source.type === "vector_tiles" &&
             source.visible &&
             Boolean(source.url) &&
-            source.background,
+            source.baseSource,
     );
     const backgroundStyle = backgroundStyles[backgroundStyles.length - 1];
     const hasBuildings = deckSources.some(

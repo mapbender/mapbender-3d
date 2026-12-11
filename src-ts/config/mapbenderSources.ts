@@ -58,7 +58,7 @@ export default function mapMapbenderSources(payload: unknown): unknown {
         url: normalizedUrl,
         opacity: candidate.opacity,
         visible: true,
-        background: candidate.background === true,
+        baseSource: candidate.baseSource === true,
       });
       continue;
     }

@@ -138,7 +138,7 @@ export default function VectorTilesLayer({ source, onStatus, onLayerIds }: {
     };
   }, [groups, map, onStatus, source]);
 
-  if (error || source.background) return null;
+  if (error || source.baseSource) return null;
   return <>{groups.map((group) => {
     return <MlVectorTileLayer
       key={group.sourceId}
