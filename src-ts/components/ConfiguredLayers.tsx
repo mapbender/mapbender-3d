@@ -58,10 +58,12 @@ const ConfiguredLayer = memo(function ConfiguredLayer({
     source,
     onStatus,
     onLayerIds,
+    rulerActive,
 }: {
     source: LayerSource;
     onStatus: LayerStatusHandler;
     onLayerIds: (sourceId: string, layerIds: string[]) => void;
+    rulerActive: boolean;
 }) {
     useEffect(
         () => onStatus(source, "loading"),
@@ -70,10 +72,10 @@ const ConfiguredLayer = memo(function ConfiguredLayer({
 
     switch (source.type) {
         case "LOD2":
-            return <BuildingTilesLayer source={source} onStatus={onStatus} />;
+            return <BuildingTilesLayer source={source} onStatus={onStatus} rulerActive={rulerActive} />;
         case "textured_mesh":
         case "pointcloud":
-            return <TilesetLayer source={source} onStatus={onStatus} />;
+            return <TilesetLayer source={source} onStatus={onStatus} rulerActive={rulerActive} />;
         case "wms":
             return (
                 <WmsLayer
@@ -193,9 +195,11 @@ function useMapLibreLayerOrder(
 export default function ConfiguredLayers({
     config,
     onStatus,
+    rulerActive,
 }: {
     config: LayersConfig;
     onStatus: LayerStatusHandler;
+    rulerActive: boolean;
 }) {
     const { map } = useMap({ mapId: "3d-map" });
     const { deckGlLayerArray, setDeckGlLayerArray } = useContext(DeckGlContext);
@@ -286,6 +290,7 @@ export default function ConfiguredLayers({
                         source={source}
                         onStatus={onStatus}
                         onLayerIds={registerLayerIds}
+                        rulerActive={rulerActive}
                     />
                 ))}
         </>

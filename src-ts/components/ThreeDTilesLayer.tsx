@@ -10,7 +10,7 @@ import { getBuildingFeatureColor } from "../config/layers";
 import type { BuildingSource, RGBColor } from "../config/layers";
 import type { LayerStatusHandler } from "./ConfiguredLayers";
 
-type Props = { source: BuildingSource; onStatus: LayerStatusHandler };
+type Props = { source: BuildingSource; onStatus: LayerStatusHandler; rulerActive: boolean };
 
 const deckColor = (color: RGBColor, alpha: number): Color => [
   color[0],
@@ -19,7 +19,7 @@ const deckColor = (color: RGBColor, alpha: number): Color => [
   Math.round(alpha * 255),
 ];
 
-export default function BuildingTilesLayer({ source, onStatus }: Props) {
+export default function BuildingTilesLayer({ source, onStatus, rulerActive }: Props) {
 
   const [colorVersion, setColorVersion] = useState(0);
   const [featureInfoActive, setFeatureInfoActive] = useState(true); //TODO: recieve an initial message when starting the 3d app
@@ -60,7 +60,7 @@ export default function BuildingTilesLayer({ source, onStatus }: Props) {
   );
 
   const onClick = useCallback((info: unknown) => {
-    if (featureInfoActive !== true) return;
+    if (rulerActive || featureInfoActive !== true) return;
 
     const pickInfo = info as Enhanced3DTilePickingInfo;
     if (!pickInfo.picked) return;
@@ -86,7 +86,7 @@ export default function BuildingTilesLayer({ source, onStatus }: Props) {
       );
       setColorVersion((v) => v + 1);
     }
-  }, [source.id, source.style.buildingIdProperty, featureInfoActive, postMessage]);
+  }, [source.id, source.style.buildingIdProperty, featureInfoActive, postMessage, rulerActive]);
   return (
     <>
       <Ml3DTileLayer
@@ -95,7 +95,7 @@ export default function BuildingTilesLayer({ source, onStatus }: Props) {
         data={source.url}
         opacity={source.opacity}
         onError={(error) => { onStatus(source, "error", error.message); return true; }}
-        pickable={featureInfoActive}
+        pickable={featureInfoActive || rulerActive}
         getFeatureColor={getFeatureColor}
         onClick={ onClick }
         updateTrigger={colorVersion}

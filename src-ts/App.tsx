@@ -4,6 +4,7 @@ import {
     useMap,
 } from "@mapcomponents/react-maplibre";
 import { Button, Typography } from "@mui/material";
+import { useMemo } from "react";
 import ConfiguredLayers from "./components/ConfiguredLayers";
 import useLayersConfig from "./config/useLayersConfig";
 import Light from "./Light";
@@ -11,8 +12,12 @@ import useMapViewBridge from "./context/useMapViewBridge";
 import useLayerTreeBridge from "./context/useLayerTreeBridge";
 import useLayerErrorBridge from "./context/useLayerErrorBridge";
 import usePrintBridge from "./context/usePrintBridge";
+import useRulerBridge from "./context/useRulerBridge";
 import PrintFrame from "./components/PrintFrame";
+import RulerTool from "./components/RulerTool";
+import { MeshMeasurementProvider } from "./context/MeshMeasurementContext";
 import { MAX_CANVAS_SIZE } from "./utils/capturePrintImage";
+import MapbenderMock from "./dev/MapbenderMock";
 
 const primaryButtonStyle = {
     minWidth: "48px",
@@ -46,8 +51,21 @@ const App = () => {
     const { config, replaceConfig, error } = useLayersConfig();
     const exit3d = useMapViewBridge(mapHook.map);
     const print = usePrintBridge(mapHook.map?.map);
+    const ruler = useRulerBridge();
     useLayerTreeBridge(replaceConfig);
     const onStatus = useLayerErrorBridge(config, error);
+    const rulerLayerIds = useMemo(
+        () => config.layers
+            .filter((source) => source.visible && source.url && (source.type === "LOD2" || source.type === "textured_mesh" || source.type === "pointcloud"))
+            .map((source) => source.id),
+        [config.layers],
+    );
+    const rulerPointCloudLayerIds = useMemo(
+        () => config.layers
+            .filter((source) => source.visible && source.url && source.type === "pointcloud")
+            .map((source) => source.id),
+        [config.layers],
+    );
 
     return (
         <>
@@ -74,7 +92,16 @@ const App = () => {
                         right: 0,
                     }}
                 />
-                <ConfiguredLayers config={config} onStatus={onStatus} />
+                <MeshMeasurementProvider active={Boolean(ruler.options)}>
+                    <ConfiguredLayers config={config} onStatus={onStatus} rulerActive={Boolean(ruler.options)} />
+                    <RulerTool
+                        map={mapHook.map?.map}
+                        options={ruler.options}
+                        layerIds={rulerLayerIds}
+                        pointCloudLayerIds={rulerPointCloudLayerIds}
+                        postText={ruler.postText}
+                    />
+                </MeshMeasurementProvider>
                 <Light />
                 {mapHook.map && print.settings && print.layout && (
                     <PrintFrame
@@ -107,10 +134,12 @@ const App = () => {
                 </Button>
 
             </div>
-            {/*<MapbenderMock*/}
-            {/*    draggedRotation={print.draggedRotation}*/}
-            {/*    capturedImage={print.capturedImage}*/}
-            {/*/>*/}
+            {import.meta.env.DEV && (
+                <MapbenderMock
+                    draggedRotation={print.draggedRotation}
+                    capturedImage={print.capturedImage}
+                />
+            )}
         </>
     );
 };
