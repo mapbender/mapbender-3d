@@ -1,6 +1,17 @@
 {% extends '@MapbenderManagerBase/Application/form-layersets.html.twig' %}
 
 {% block layerset_assignment_actions %}
-  <button type="button">{{ instance.title }}</button>
+    {% set _enabled_in_3d = mb_3d_is_layer_in_3d(assignment) %}
+    <a href="#"
+       class="-fn-toggle-flag {{ _enabled_in_3d ? '-js-on' : '-js-off' }} hover-highlight-effect"
+       title="{{ 'mapbender.3d.toggle' | trans }}"
+       data-toggle-flag-icons="icon-three-d-off:icon-three-d"
+       data-token="{{ csrf_token('layerset') }}"
+       data-url="{{ path('mapbender_3d_source_toggle', {
+           assignmentType: _is_reusable ? 'shared' : 'instance',
+           assignmentId: assignment.id
+       }) }}">
+        <i class="mb-glyphicon {{ _enabled_in_3d ? 'icon-three-d' : 'icon-three-d-off' }}"></i>
+    </a>
     {{ parent() }}
 {% endblock %}
