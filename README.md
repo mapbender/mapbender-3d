@@ -17,6 +17,16 @@ later:
 composer require "mapbender/mapbender-3d"
 ```
 
+Add the following to `config/routes/attributes.yaml`:
+
+```
+mapbender_3dbundle:
+    resource:
+      path: "@Mapbender3DBundle/Controller/"
+      namespace: \Mapbender\Mapbender3DBundle\Controller
+    type: attribute
+```
+
 ## Development - Mapbender
 
 The module is a regular symfony bundle. Its source is in `src-php`. The bundle supplies the ThreeDView element that shows a button (to switch to the 3D view) as well as the iframe to include

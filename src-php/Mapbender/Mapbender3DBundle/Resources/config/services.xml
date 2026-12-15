@@ -7,6 +7,24 @@
         <parameter key="mapbender.source.threed_tiles.class">Mapbender\Mapbender3DBundle\DataSource\ThreeDTilesDataSource</parameter>
     </parameters>
     <services>
+        <service id="Mapbender\Mapbender3DBundle\Twig\SourceSettingsExtension"
+                 class="Mapbender\Mapbender3DBundle\Twig\SourceSettingsExtension">
+            <argument type="service" id="Mapbender\Mapbender3DBundle\Component\SourceSettings" />
+            <tag name="twig.extension" />
+        </service>
+        <service id="Mapbender\Mapbender3DBundle\Component\SourceSettings"
+                 class="Mapbender\Mapbender3DBundle\Component\SourceSettings">
+            <argument type="service" id="Doctrine\ORM\EntityManagerInterface" />
+            <argument>%mapbender.3d.2d_sources_in_3d_mode_default%</argument>
+            <tag name="kernel.reset" method="reset" />
+            <tag name="kernel.event_listener" event="mapbender.after_source_instance_config" method="onSourceInstanceConfig" />
+        </service>
+        <service id="Mapbender\Mapbender3DBundle\Controller\SourceSettingsController"
+                 class="Mapbender\Mapbender3DBundle\Controller\SourceSettingsController"
+                 autowire="true" autoconfigure="true">
+            <argument type="service" id="Doctrine\ORM\EntityManagerInterface" />
+            <argument type="service" id="Mapbender\Mapbender3DBundle\Component\SourceSettings" />
+        </service>
         <service id="mapbender.3d.layertree.color_menu_options_provider"
                  class="Mapbender\Mapbender3DBundle\Component\ColorMenuOptionsProvider">
             <tag name="mapbender.layertree.menu_item_provider" />
