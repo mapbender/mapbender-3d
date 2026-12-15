@@ -118,7 +118,7 @@ class ThreeDTilesSource extends Mapbender.Source {
     }
 
     supportsMode(mode) {
-        return mode === '3d';
+        return mode === '3d' && super.supportsMode(mode);
     }
 
     toJSON(mode) {

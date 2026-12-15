@@ -17,6 +17,7 @@
             <argument type="service" id="Doctrine\ORM\EntityManagerInterface" />
             <argument>%mapbender.3d.2d_sources_in_3d_mode_default%</argument>
             <tag name="kernel.reset" method="reset" />
+            <tag name="kernel.event_listener" event="mapbender.after_source_instance_config" method="onSourceInstanceConfig" />
         </service>
         <service id="Mapbender\Mapbender3DBundle\Controller\SourceSettingsController"
                  class="Mapbender\Mapbender3DBundle\Controller\SourceSettingsController"
