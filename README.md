@@ -33,6 +33,10 @@ The module is a regular symfony bundle. Its source is in `src-php`. The bundle s
 the MapComponents application.
 
 The Mapbender layer tree controls which 3D sources are rendered and supplies their settings.
+When the bundle is enabled, floatable element configuration forms include an optional
+`foreground-in-3d` checkbox next to the anchor, stored as `foregroundIn3d`.
+Checked anchored elements remain visible and interactive above the 3D iframe.
+Their normal stacking order is restored when the 3D view is closed.
 The iframe has no layer configuration editor and starts with an empty layer configuration until
 Mapbender sends its sources. Configuration and tileset loading errors are sent to the same-origin
 parent and displayed through Mapbender's error notifications. 

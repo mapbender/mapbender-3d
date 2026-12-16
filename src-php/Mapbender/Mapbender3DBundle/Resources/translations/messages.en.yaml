@@ -8,6 +8,7 @@ mapbender.3d:
         description: 3D-View as an overlay to the 2d map with synchronisation.
         admin:
             button_label: Button Label
+            foreground_in_3d: Show in 3D Mode
     3dtiles:
         no-layers: No layers available for this source.
         admin:

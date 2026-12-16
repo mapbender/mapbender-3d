@@ -7,6 +7,14 @@
         <parameter key="mapbender.source.threed_tiles.class">Mapbender\Mapbender3DBundle\DataSource\ThreeDTilesDataSource</parameter>
     </parameters>
     <services>
+        <service id="Mapbender\Mapbender3DBundle\Component\FloatingElementMarkupSubscriber"
+                 class="Mapbender\Mapbender3DBundle\Component\FloatingElementMarkupSubscriber">
+            <tag name="kernel.event_subscriber" />
+        </service>
+        <service id="Mapbender\Mapbender3DBundle\Component\ElementConfigurationFormListener"
+                 class="Mapbender\Mapbender3DBundle\Component\ElementConfigurationFormListener">
+            <tag name="kernel.event_listener" event="mapbender.after_element_configuration_form" method="onElementConfigurationForm" />
+        </service>
         <service id="Mapbender\Mapbender3DBundle\Twig\SourceSettingsExtension"
                  class="Mapbender\Mapbender3DBundle\Twig\SourceSettingsExtension">
             <argument type="service" id="Mapbender\Mapbender3DBundle\Component\SourceSettings" />

@@ -1,3 +1,20 @@
+:root {
+    /* Match the toolbar layer, which can contain the 3D panel. */
+    --mb-3dview-z-index: 1;
+    --mb-3dview-foreground-z-index: calc(var(--mb-3dview-z-index) + 1);
+}
+
+.map-overlay:has(.mb-3dview-panel:not(.-hidden)) .anchored-element-wrap {
+    position: absolute;
+    z-index: auto;
+}
+
+.map-overlay:has(.mb-3dview-panel:not(.-hidden))
+.anchored-element-wrap > .foreground-in-3d:not(:has(.mb-3dview-panel)) {
+    position: relative;
+    z-index: var(--mb-3dview-foreground-z-index);
+}
+
 .mb-element-3dview {
     display: inline-block;
 }
@@ -12,7 +29,7 @@
 
 .mb-element-3dview .mb-3dview-panel {
     position: fixed;
-    z-index: 1;
+    z-index: var(--mb-3dview-z-index);
     left: 0;
     top: 0;
     width: 100vw;
