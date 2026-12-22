@@ -3,6 +3,8 @@ import type { PrintPreviewSettings } from "../context/messageProtocol";
 import type { PrintFrameLayout } from "./printFrameGeometry";
 
 const RENDER_TIMEOUT_MS = 10_000;
+// Slow or hanging sources (e.g. a WMS) keep isStyleLoaded() false; capture what is there after this.
+const SOURCE_LOAD_GRACE_MS = 5_000;
 const FRAMES_BEFORE_CAPTURE = 3;
 // MapLibre's default canvas limit (4096) is too small for high-DPI prints; the GPU still clamps further.
 export const MAX_CANVAS_SIZE = 16384;
@@ -61,6 +63,7 @@ function setPixelRatio(map: Map, pixelRatio: number) {
 function waitForRender(map: Map): Promise<void> {
   return new Promise((resolve, reject) => {
     let frames = 0;
+    const start = performance.now();
     const cleanup = () => {
       window.clearTimeout(timeout);
       map.off("render", onRender);
@@ -71,9 +74,9 @@ function waitForRender(map: Map): Promise<void> {
     }, RENDER_TIMEOUT_MS);
 
     const onRender = () => {
-      if (!map.isStyleLoaded()) return;
       frames += 1;
-      if (frames < FRAMES_BEFORE_CAPTURE) {
+      const sourcesReady = map.isStyleLoaded() || performance.now() - start > SOURCE_LOAD_GRACE_MS;
+      if (frames < FRAMES_BEFORE_CAPTURE || !sourcesReady) {
         map.triggerRepaint();
         return;
       }

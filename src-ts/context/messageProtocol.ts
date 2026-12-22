@@ -64,6 +64,8 @@ export type PrintPreviewSettings = {
   scale: number;
   quality: number;
   rotation: number;
+  /** Center of the 2D print frame. */
+  center?: Wgs84Coordinate;
 };
 
 export type PrintPreviewChangedPayload = {
