@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import type { Map } from "maplibre-gl";
 import type { PrintPreviewSettings } from "../context/messageProtocol";
 import type { PrintFrameLayout } from "../utils/printFrameGeometry";
+import { getPrintResolution } from "../utils/capturePrintImage";
 
 type PrintFrameProps = {
   map: Map;
@@ -31,6 +32,7 @@ export default function PrintFrame({
 }: PrintFrameProps) {
   const dragOrigin = useRef<DragOrigin | null>(null);
   const rotationOrigin = useRef<RotationOrigin | null>(null);
+  const resolution = getPrintResolution(map, layout, settings);
 
   const startDrag = (event: PointerEvent<HTMLDivElement>) => {
     if (isCapturing) return;
@@ -225,7 +227,11 @@ export default function PrintFrame({
           pointerEvents: "none",
         }}
       >
-        {layout.exceedsViewport ? "Print area exceeds the 3D view" : `${settings.template} · ${settings.quality} DPI`}
+        {layout.exceedsViewport
+          ? "Print area exceeds the 3D view"
+          : resolution.limited
+            ? `${settings.template} · max ${Math.floor(resolution.dpi)} of ${settings.quality} DPI at this zoom, zoom in for more`
+            : `${settings.template} · ${settings.quality} DPI`}
       </span>
     </div>,
     map.getContainer(),

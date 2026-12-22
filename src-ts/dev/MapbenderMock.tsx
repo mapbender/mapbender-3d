@@ -3,6 +3,7 @@ import {
   MESSAGE_CHANNEL,
   MESSAGE_TYPES,
   type PrintPreviewSettings,
+  type RulerOptionsPayload,
 } from "../context/messageProtocol";
 
 const templates: Record<string, [number, number]> = {
@@ -20,6 +21,20 @@ const initialSettings: PrintPreviewSettings = {
   scale: 1_000,
   quality: 72,
   rotation: 0,
+};
+
+const rulerOptions: RulerOptionsPayload = {
+  type: "line",
+  help: "mb.core.ruler.help",
+  precision: "auto",
+  fillColor: "rgba(254, 254, 254, 0.2)",
+  strokeColor: "rgba(51, 153, 204, 1)",
+  strokeWidth: 2,
+  strokeWidthWhileDrawing: 3,
+  fontColor: "rgba(51, 153, 204, 1)",
+  fontSize: 14,
+  target: 173,
+  element_icon: "icon-line-ruler",
 };
 
 function send(type: string, payload: unknown) {
@@ -48,6 +63,7 @@ export default function MapbenderMock({
   const [result, setResult] = useState<string | null>(null);
   const [previewStatus, setPreviewStatus] = useState("");
   const [showImage, setShowImage] = useState(false);
+  const [rulerHtml, setRulerHtml] = useState("");
 
   // Only adopt rotation from handle drags; syncing echoes of our own updates oscillates.
   useEffect(() => {
@@ -84,6 +100,9 @@ export default function MapbenderMock({
       }
       if (event.data.type === MESSAGE_TYPES.PRINT_ERROR) {
         setPreviewStatus(event.data.payload?.message || "Print capture failed.");
+      }
+      if (event.data.type === MESSAGE_TYPES.RULER_TEXT_UPDATE) {
+        setRulerHtml(typeof event.data.payload === "string" ? event.data.payload : "");
       }
     };
     window.addEventListener("message", onMessage);
@@ -156,6 +175,14 @@ export default function MapbenderMock({
         }}>Print</button>
       </div>
       <div aria-live="polite" style={{ marginTop: 10, overflowWrap: "anywhere" }}>{previewStatus}</div>
+      <div style={{ display: "flex", gap: 6, marginTop: 12 }}>
+        <button type="button" onClick={() => send(MESSAGE_TYPES.RULER_ACTIVATE, { ...rulerOptions, type: "line" })}>Ruler line</button>
+        <button type="button" onClick={() => send(MESSAGE_TYPES.RULER_ACTIVATE, { ...rulerOptions, type: "area" })}>Ruler area</button>
+        <button type="button" onClick={() => send(MESSAGE_TYPES.RULER_DEACTIVATE, {})}>Ruler off</button>
+      </div>
+      {rulerHtml && (
+        <div style={{ marginTop: 8 }} dangerouslySetInnerHTML={{ __html: rulerHtml }} />
+      )}
       {result && (
         <div style={{ marginTop: 10 }}>
           <button type="button" onClick={() => setShowImage(true)} style={{ display: "block", padding: 0, border: 0, background: "#fff", cursor: "inherit" }}>

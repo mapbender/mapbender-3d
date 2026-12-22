@@ -85,12 +85,16 @@ export type PrintErrorPayload = { requestId: string; message: string };
 
 export type RulerOptionsPayload = {
   type: "area" | "line";
+  help?: string;
+  precision?: "auto" | number;
   fillColor: string; // may include alpha channel, e.g. "#ff000080" or rgba(100, 200, 255, 0.5)
   fontColor: string; // may include alpha channel
   fontSize: number; // pixels
   strokeColor: string; // may include alpha channel
   strokeWidth: number; // pixels
   strokeWidthWhileDrawing: number; // pixels
+  target?: string | number;
+  element_icon?: string;
 };
 
 export type CoordinatesUtilityMapClickPayload = {

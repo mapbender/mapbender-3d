@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import type { LayersConfig } from "../config/layers";
-import { sourceKey } from "../components/ConfiguredTilesLayers";
-import type { LayerStatusHandler } from "../components/ConfiguredTilesLayers";
+import { sourceKey } from "../components/ConfiguredLayers";
+import type { LayerStatusHandler } from "../components/ConfiguredLayers";
 import { usePostMessage } from "./MessageContext";
 import { MESSAGE_TYPES } from "./messageProtocol";
 import type { LayerErrorPayload } from "./messageProtocol";
@@ -33,7 +33,7 @@ export default function useLayerErrorBridge(config: LayersConfig, error: string 
 
   return useCallback((source, state, message) => {
     if (state !== "error") return;
-    const normalizedMessage = message?.trim() || "Failed to load 3D tiles.";
+    const normalizedMessage = message?.trim() || "Failed to load layer.";
     const key = sourceKey(source);
     const messages = reportedErrors.current.get(key) ?? new Set<string>();
     if (messages.has(normalizedMessage)) return;

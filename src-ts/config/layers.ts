@@ -28,7 +28,14 @@ export type BuildingSource = BaseSource & {
 export type TexturedMeshSource = BaseSource & { type: "textured_mesh" };
 export type PointCloudSource = BaseSource & { type: "pointcloud"; pointSize: number };
 export type TilesSource = BuildingSource | TexturedMeshSource | PointCloudSource;
-export type LayersConfig = { layers: TilesSource[] };
+export type WmsSource = BaseSource & { type: "wms"; baseSource: boolean };
+export type VectorTilesSource = BaseSource & { type: "vector_tiles"; baseSource: boolean };
+export type LayerSource = TilesSource | WmsSource | VectorTilesSource;
+export type LayersConfig = { layers: LayerSource[] };
+
+export function isDeckSource(source: LayerSource): source is TilesSource {
+  return source.type === "LOD2" || source.type === "textured_mesh" || source.type === "pointcloud";
+}
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -124,6 +131,13 @@ export function parseLayersConfig(value: unknown): LayersConfig {
         }
         break;
       case "textured_mesh":
+        break;
+      case "wms":
+      case "vector_tiles":
+        if (typeof source.baseSource !== "boolean") {
+            console.log(source)
+          throw new Error(`${source.name}: baseSource must be a boolean, it is a ${typeof source.baseSource} .`);
+        }
         break;
       default:
         throw new Error(`${source.name}: unsupported layer type.`);

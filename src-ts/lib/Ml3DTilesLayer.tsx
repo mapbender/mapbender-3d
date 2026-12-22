@@ -10,12 +10,14 @@
 
 import { useContext, useEffect, useMemo, useRef } from 'react';
 import { useMap } from '@mapcomponents/react-maplibre';
+import { Tile3DLayer as StandardTile3DLayer } from '@deck.gl/geo-layers';
 //import { Tile3DLayer, Tile3DLayerProps } from '@deck.gl/geo-layers';
 import { default as Tile3DLayer, Tile3DLayer2Props } from './Tiles3DLayer2';
 import { DeckGlContext } from '@mapcomponents/deck-gl';
 import type { Layer } from '@deck.gl/core';
 
 export interface Ml3DTileLayerProps extends Tile3DLayer2Props {
+	layerClass?: typeof Tile3DLayer | typeof StandardTile3DLayer;
 	/**
 	 * Id of the target MapLibre instance in mapContext
 	 */
@@ -28,7 +30,7 @@ export interface Ml3DTileLayerProps extends Tile3DLayer2Props {
 }
 
 const Ml3DTileLayer = (props: Ml3DTileLayerProps) => {
-	const { mapId, ...Ml3DTileProps } = props;
+	const { mapId, layerClass: LayerClass = Tile3DLayer, ...Ml3DTileProps } = props;
 	const mapHook = useMap({ mapId: mapId });
 	const deckGlContext = useContext(DeckGlContext);
 	const layerRef = useRef<Layer | null>(null);
@@ -36,13 +38,15 @@ const Ml3DTileLayer = (props: Ml3DTileLayerProps) => {
 	const tile3dLayer = useMemo(() => {
 		if (!Ml3DTileProps.data) return null;
 		else
-			return new Tile3DLayer({
+			return new LayerClass({
 				...Ml3DTileProps,
 			});
 	}, [
+		LayerClass,
 		Ml3DTileProps.data,
 		Ml3DTileProps.id,
 		Ml3DTileProps.pickable,
+		Ml3DTileProps._subLayerProps,
 		Ml3DTileProps.onTileLoad,
 		Ml3DTileProps.onTileUnload,
 		Ml3DTileProps.loadOptions,
