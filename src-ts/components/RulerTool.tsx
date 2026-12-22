@@ -60,6 +60,21 @@ class ScreenSizedIconLayer<D> extends IconLayer<D> {
   }
 }
 
+class ScreenSizedScatterplotLayer<D> extends ScatterplotLayer<D> {
+  static layerName = "ScreenSizedScatterplotLayer";
+
+  getShaders() {
+    const shaders = super.getShaders();
+    return {
+      ...shaders,
+      inject: {
+        ...shaders.inject,
+        "vs:DECKGL_FILTER_SIZE": "size.xy *= gl_Position.w / project.focalDistance;",
+      },
+    };
+  }
+}
+
 function toDeckColor(value: string): Color {
   const { color, alpha } = parseColor(value, 1);
   if (!Array.isArray(color)) return DEFAULT_COLOR;
@@ -229,8 +244,15 @@ export default function RulerTool({
         }
         if (meshMeasurementRef.current && picked.sourceLayer instanceof MeasurementScenegraphLayer && viewport) {
           meshSurface = true;
-          meshTarget = pickMeshEdge(deck, picked.sourceLayer.context.device, layerIds, screen);
-          if (meshTarget) coordinate = meshTarget.coordinate;
+        }
+      }
+      const device = deck.getCanvasContext()?.device;
+      if (meshMeasurementRef.current && (!picked?.picked || meshSurface) && device && viewport) {
+        meshTarget = pickMeshEdge(deck, device, layerIds, screen);
+        if (meshTarget) {
+          coordinate = meshTarget.coordinate;
+          meshSurface = true;
+          pointCloudTarget = undefined;
         }
       }
     }
@@ -447,6 +469,7 @@ export default function RulerTool({
     const labelImage = areaLabel.length > 0
       ? renderLabelImage(formatArea(calculatePolygonArea(ring), options.precision), options.fontSize, options.fontColor)
       : null;
+    const meshPreviewColor = toDeckColor("#CBD300");
     const activeMeshTarget = meshMeasurement ? meshTarget : null;
     const target = activeMeshTarget || pointCloudTarget ? undefined : preview?.coordinate;
     const floor: RulerPoint | null = target && !(meshMeasurement && meshSurface)
@@ -501,7 +524,7 @@ export default function RulerTool({
         extensions: [new PathStyleExtension({ dash: true })],
         ...previewDashProps,
       }),
-      new ScatterplotLayer<RulerPoint>({
+      new ScreenSizedScatterplotLayer<RulerPoint>({
         ...overlayProps,
         id: "mapbender-ruler-preview-floor",
         data: showFloor ? [floor] : [],
@@ -516,7 +539,7 @@ export default function RulerTool({
         billboard: true,
         radiusUnits: "pixels",
       }),
-      new ScatterplotLayer<RulerPoint>({
+      new ScreenSizedScatterplotLayer<RulerPoint>({
         ...overlayProps,
         id: "mapbender-ruler-preview-target",
         data: target ? [target] : [],
@@ -545,23 +568,26 @@ export default function RulerTool({
         id: "mapbender-ruler-mesh-edge",
         data: activeMeshTarget ? [activeMeshTarget.edge] : [],
         getPath: (datum) => datum,
-        getColor: [255, 201, 60, 255],
-        getWidth: 3,
+        getColor: meshPreviewColor,
+        getWidth: 4,
         widthUnits: "pixels",
         billboard: true,
+        jointRounded: true,
         capRounded: true,
+        extensions: [new PathStyleExtension({ dash: true })]
       }),
-      new ScatterplotLayer<RulerPoint>({
+      new ScreenSizedScatterplotLayer<RulerPoint>({
         ...meshPreviewProps,
         id: "mapbender-ruler-mesh-target",
         data: activeMeshTarget ? [activeMeshTarget.coordinate] : [],
         getPosition: (datum) => datum,
-        getRadius: activeMeshTarget?.vertex ? 6 : 4,
-        getFillColor: activeMeshTarget?.vertex ? [255, 201, 60, 255] : [255, 255, 255, 255],
-        getLineColor: [255, 201, 60, 255],
+        getRadius: activeMeshTarget?.vertex ? 10 : 8,
+        getLineColor: meshPreviewColor,
         stroked: true,
-        filled: true,
-        lineWidthMinPixels: 2,
+        filled: false,
+        lineWidthMinPixels: 3,
+        lineWidthMaxPixels: 3,
+        lineWidthUnits: "pixels",
         radiusUnits: "pixels",
         billboard: true,
       }),
