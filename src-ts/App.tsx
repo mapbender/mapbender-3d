@@ -12,9 +12,10 @@ import useMapViewBridge from "./context/useMapViewBridge";
 import useLayerTreeBridge from "./context/useLayerTreeBridge";
 import useLayerErrorBridge from "./context/useLayerErrorBridge";
 import usePrintBridge from "./context/usePrintBridge";
-import useRulerBridge from "./context/useRulerBridge";
+import { useMapInteraction } from "./context/MapInteractionContext";
 import PrintFrame from "./components/PrintFrame";
 import RulerTool from "./components/RulerTool";
+import CoordinatesUtilityTool from "./components/CoordinatesUtilityTool";
 import { MeshMeasurementProvider } from "./context/MeshMeasurementContext";
 import { MAX_CANVAS_SIZE } from "./utils/capturePrintImage";
 import MapbenderMock from "./dev/MapbenderMock";
@@ -51,16 +52,16 @@ const App = () => {
     const { config, replaceConfig, error } = useLayersConfig();
     const exit3d = useMapViewBridge(mapHook.map);
     const print = usePrintBridge(mapHook.map?.map);
-    const ruler = useRulerBridge();
+    const { activeTool } = useMapInteraction();
     useLayerTreeBridge(replaceConfig);
     const onStatus = useLayerErrorBridge(config, error);
-    const rulerLayerIds = useMemo(
+    const pickableLayerIds = useMemo(
         () => config.layers
             .filter((source) => source.visible && source.url && (source.type === "LOD2" || source.type === "textured_mesh" || source.type === "pointcloud"))
             .map((source) => source.id),
         [config.layers],
     );
-    const rulerPointCloudLayerIds = useMemo(
+    const pointCloudLayerIds = useMemo(
         () => config.layers
             .filter((source) => source.visible && source.url && source.type === "pointcloud")
             .map((source) => source.id),
@@ -92,14 +93,16 @@ const App = () => {
                         right: 0,
                     }}
                 />
-                <MeshMeasurementProvider active={Boolean(ruler.options)}>
-                    <ConfiguredLayers config={config} onStatus={onStatus} rulerActive={Boolean(ruler.options)} />
+                <MeshMeasurementProvider active={activeTool === "ruler"}>
+                    <ConfiguredLayers config={config} onStatus={onStatus} />
                     <RulerTool
                         map={mapHook.map?.map}
-                        options={ruler.options}
-                        layerIds={rulerLayerIds}
-                        pointCloudLayerIds={rulerPointCloudLayerIds}
-                        postText={ruler.postText}
+                        layerIds={pickableLayerIds}
+                        pointCloudLayerIds={pointCloudLayerIds}
+                    />
+                    <CoordinatesUtilityTool
+                        map={mapHook.map?.map}
+                        layerIds={pickableLayerIds}
                     />
                 </MeshMeasurementProvider>
                 <Light />

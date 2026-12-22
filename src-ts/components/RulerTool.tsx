@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { COORDINATE_SYSTEM, type Color, type Deck, type Layer } from "@deck.gl/core";
 import type { Texture } from "@luma.gl/core";
 import { PathStyleExtension } from "@deck.gl/extensions";
@@ -6,7 +6,9 @@ import { IconLayer, PathLayer, PointCloudLayer, ScatterplotLayer, SolidPolygonLa
 import { DeckGlContext } from "@mapcomponents/deck-gl";
 import type { Map, MapMouseEvent } from "maplibre-gl";
 import polylabel from "polylabel";
-import type { RulerOptionsPayload } from "../context/messageProtocol";
+import { MESSAGE_TYPES } from "../context/messageProtocol";
+import { usePostMessage } from "../context/MessageContext";
+import { useMapInteraction } from "../context/MapInteractionContext";
 import { parseColor } from "../utils/parseColor";
 import { formatArea } from "../utils/rulerFormat";
 import { calculatePolygonArea, getVerticalRulerPoint, type RulerPoint } from "../utils/rulerGeometry";
@@ -136,18 +138,18 @@ function areaLabelPosition(ring: readonly RulerPoint[]): RulerPoint {
 
 export default function RulerTool({
   map,
-  options,
   layerIds,
   pointCloudLayerIds,
-  postText,
 }: {
   map: Map | undefined;
-  options: RulerOptionsPayload | null;
   layerIds: string[];
   pointCloudLayerIds: string[];
-  postText: (html: string) => void;
 }) {
   const { setDeckGlLayerArray } = useContext(DeckGlContext);
+  const { activeTool, rulerOptions } = useMapInteraction();
+  const options = activeTool === "ruler" ? rulerOptions : null;
+  const post = usePostMessage();
+  const postText = useCallback((html: string) => post(MESSAGE_TYPES.RULER_TEXT_UPDATE, html), [post]);
   const meshMeasurement = useMeshMeasurement();
   const meshMeasurementRef = useRef(meshMeasurement);
   const refreshPreviewRef = useRef<(() => void) | null>(null);

@@ -6,13 +6,16 @@ import "./index.css";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { DeckGlContextProvider } from "@mapcomponents/deck-gl";
 import { MessageProvider } from "./context/MessageContext";
+import { MapInteractionProvider } from "./context/MapInteractionContext";
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <React.StrictMode>
         <MapComponentsProvider>
             <DeckGlContextProvider>
                 <MessageProvider>
-                    <App />
+                    <MapInteractionProvider>
+                        <App />
+                    </MapInteractionProvider>
                 </MessageProvider>
             </DeckGlContextProvider>
         </MapComponentsProvider>

@@ -64,6 +64,7 @@ export default function MapbenderMock({
   const [previewStatus, setPreviewStatus] = useState("");
   const [showImage, setShowImage] = useState(false);
   const [rulerHtml, setRulerHtml] = useState("");
+  const [coordinatesClick, setCoordinatesClick] = useState("");
 
   // Only adopt rotation from handle drags; syncing echoes of our own updates oscillates.
   useEffect(() => {
@@ -103,6 +104,9 @@ export default function MapbenderMock({
       }
       if (event.data.type === MESSAGE_TYPES.RULER_TEXT_UPDATE) {
         setRulerHtml(typeof event.data.payload === "string" ? event.data.payload : "");
+      }
+      if (event.data.type === MESSAGE_TYPES.COORDINATES_UTILITY_MAP_CLICK) {
+        setCoordinatesClick(JSON.stringify(event.data.payload));
       }
     };
     window.addEventListener("message", onMessage);
@@ -175,6 +179,15 @@ export default function MapbenderMock({
         }}>Print</button>
       </div>
       <div aria-live="polite" style={{ marginTop: 10, overflowWrap: "anywhere" }}>{previewStatus}</div>
+      <div style={{ display: "flex", gap: 6, marginTop: 12 }}>
+        <button type="button" onClick={() => send(MESSAGE_TYPES.UPDATE_FEATUREINFO_STATE, true)}>Feature info on</button>
+        <button type="button" onClick={() => send(MESSAGE_TYPES.UPDATE_FEATUREINFO_STATE, false)}>Feature info off</button>
+      </div>
+      <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+        <button type="button" onClick={() => send(MESSAGE_TYPES.COORDINATES_UTILITY_ACTIVATE, {})}>Coordinates on</button>
+        <button type="button" onClick={() => send(MESSAGE_TYPES.COORDINATES_UTILITY_DEACTIVATE, {})}>Coordinates off</button>
+      </div>
+      {coordinatesClick && <div aria-live="polite" style={{ marginTop: 6, overflowWrap: "anywhere" }}>{coordinatesClick}</div>}
       <div style={{ display: "flex", gap: 6, marginTop: 12 }}>
         <button type="button" onClick={() => send(MESSAGE_TYPES.RULER_ACTIVATE, { ...rulerOptions, type: "line" })}>Ruler line</button>
         <button type="button" onClick={() => send(MESSAGE_TYPES.RULER_ACTIVATE, { ...rulerOptions, type: "area" })}>Ruler area</button>
