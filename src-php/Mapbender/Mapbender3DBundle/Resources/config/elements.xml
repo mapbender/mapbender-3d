@@ -4,6 +4,8 @@
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
     <parameters>
         <parameter key="mapbender.3d.iframe_url">bundles/mapbender3d/iframe/index.html</parameter>
+        <!-- Sets the default value whether non-3d tiles sources should be displayed in 3d mode -->
+        <parameter key="mapbender.3d.2d_sources_in_3d_mode_default">true</parameter>
     </parameters>
     <services>
         <service id="Mapbender\Mapbender3DBundle\Element\ThreeDView" class="Mapbender\Mapbender3DBundle\Element\ThreeDView">

@@ -1,4 +1,5 @@
 mapbender.3d:
+    toggle: Umschalten, ob diese Datenquelle im 3D-Modus angezeigt werden soll.
     layertree:
         menu:
             color: Custom color selection
