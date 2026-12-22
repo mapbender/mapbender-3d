@@ -4,6 +4,7 @@ import {
   MESSAGE_TYPES,
   type PrintPreviewChangedPayload,
   type PrintPreviewSettings,
+  type Wgs84Coordinate,
 } from "./messageProtocol";
 import { useMessage, usePostMessage } from "./MessageContext";
 import { capturePrintImage } from "../utils/capturePrintImage";
@@ -17,6 +18,15 @@ type ScreenPoint = [number, number];
 function getMapViewCenter(map: Map): ScreenPoint {
   const point = map.project(map.getCenter());
   return [point.x, point.y];
+}
+
+function projectCenter(map: Map, center: Wgs84Coordinate): ScreenPoint {
+  const point = map.project(center);
+  return [point.x, point.y];
+}
+
+function isValidCenter(value: unknown): value is Wgs84Coordinate {
+  return Array.isArray(value) && value.length === 2 && value.every((number) => Number.isFinite(number));
 }
 
 function isValidSettings(value: PrintPreviewSettings): boolean {
@@ -34,6 +44,7 @@ export default function usePrintBridge(map: Map | undefined) {
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [draggedRotation, setDraggedRotation] = useState<{ rotation: number } | null>(null);
   const centerRef = useRef<ScreenPoint | null>(null);
+  const pendingGeoCenter = useRef<Wgs84Coordinate | null>(null);
   const captureInProgress = useRef(false);
 
   const postPreviewChanged = (nextLayout: PrintFrameLayout, nextSettings: PrintPreviewSettings) => {
@@ -70,11 +81,17 @@ export default function usePrintBridge(map: Map | undefined) {
     postPreviewChanged(nextLayout, nextSettings);
   };
 
-  useMessage(MESSAGE_TYPES.PRINT_PREVIEW_UPDATE, (nextSettings) => {
-    if (!isValidSettings(nextSettings)) return;
+  useMessage(MESSAGE_TYPES.PRINT_PREVIEW_UPDATE, (payload) => {
+    if (!isValidSettings(payload)) return;
+    const { center, ...nextSettings } = payload;
     setSettings(nextSettings);
-    if (!map) return;
-    const nextCenter = centerRef.current ?? getMapViewCenter(map);
+    if (!map) {
+      pendingGeoCenter.current = isValidCenter(center) ? center : null;
+      return;
+    }
+    const nextCenter = isValidCenter(center)
+      ? projectCenter(map, center)
+      : centerRef.current ?? getMapViewCenter(map);
     centerRef.current = nextCenter;
     const nextLayout = calculatePrintFrameLayout(map, nextSettings, nextCenter);
     centerRef.current = [nextLayout.x, nextLayout.y];
@@ -84,6 +101,7 @@ export default function usePrintBridge(map: Map | undefined) {
 
   useMessage(MESSAGE_TYPES.PRINT_PREVIEW_END, () => {
     centerRef.current = null;
+    pendingGeoCenter.current = null;
     setSettings(null);
     setLayout(null);
   });
@@ -121,7 +139,10 @@ export default function usePrintBridge(map: Map | undefined) {
 
   useEffect(() => {
     if (!map || !settings || layout) return;
-    const center = centerRef.current ?? getMapViewCenter(map);
+    const center = pendingGeoCenter.current
+      ? projectCenter(map, pendingGeoCenter.current)
+      : centerRef.current ?? getMapViewCenter(map);
+    pendingGeoCenter.current = null;
     const nextLayout = calculatePrintFrameLayout(map, settings, center);
     centerRef.current = [nextLayout.x, nextLayout.y];
     setLayout(nextLayout);

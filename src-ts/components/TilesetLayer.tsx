@@ -7,16 +7,16 @@ import useTilesetRoot from "../config/useTilesetRoot";
 import MeasurementScenegraphLayer from "../lib/MeasurementScenegraphLayer";
 import StableTilesLayer from "../lib/Ml3DTilesLayer";
 import { useMeshMeasurement } from "../context/MeshMeasurementContext";
+import { useMapInteraction } from "../context/MapInteractionContext";
 
 export default function TilesetLayer({
     source,
     onStatus,
-    rulerActive,
 }: {
     source: TexturedMeshSource | PointCloudSource;
     onStatus: LayerStatusHandler;
-    rulerActive: boolean;
 }) {
+    const { activeTool } = useMapInteraction();
     const meshMeasurement = useMeshMeasurement();
     const meshSubLayerProps = useMemo(() => ({
         scenegraph: { type: MeasurementScenegraphLayer, meshMeasurement },
@@ -34,7 +34,7 @@ export default function TilesetLayer({
             id={source.id}
             data={source.url}
             opacity={source.opacity}
-            pickable={rulerActive}
+            pickable={activeTool === "ruler" || activeTool === "coordinates"}
             {...(source.type === "textured_mesh"
                 ? {
                     layerClass: Tile3DLayer,

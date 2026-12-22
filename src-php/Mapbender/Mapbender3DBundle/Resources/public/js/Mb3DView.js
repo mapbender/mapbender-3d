@@ -72,6 +72,10 @@
             this.messageProxy = this._handleFrameMessage.bind(this);
             window.addEventListener('message', this.messageProxy);
 
+            Mapbender.elementRegistry.waitReady('.mb-element-printclient', true).then((printElement) => {
+                this.printElement = printElement;
+            }, () => {});
+
             Mapbender.elementRegistry.markReady(this);
         }
 
@@ -127,6 +131,10 @@
             this.$toggle.removeClass('hidden');
 
             this.mbMap.model.updateDisplayMode('ol');
+            // Drop the hidden 3D frame's screen-space state; it would otherwise report stale centers on return.
+            if (this.frameInitialised) {
+                this._postToFrame(MESSAGE_TYPES.PRINT_PREVIEW_END, {});
+            }
             this._removeListeners();
             $(document).trigger('mapbender.ruler.reset');
         }
@@ -182,7 +190,7 @@
 
             this.activatePrintPreviewProxy = (event, data) => {
                 this.printPreviewActive = true;
-                this._postToFrame(MESSAGE_TYPES.PRINT_PREVIEW_UPDATE, data);
+                this._postToFrame(MESSAGE_TYPES.PRINT_PREVIEW_UPDATE, this._withPrintCenter(data));
             };
             $(document).on('mapbender.print.activateSelection', this.activatePrintPreviewProxy);
             this.deactivatePrintPreviewProxy = () => {
@@ -192,7 +200,7 @@
             $(document).on('mapbender.print.deactivateSelection', this.deactivatePrintPreviewProxy);
             this.updatePrintPreviewProxy = (event, data) => {
                 if (this.printPreviewActive && event.target !== this.$element[0]) {
-                    this._postToFrame(MESSAGE_TYPES.PRINT_PREVIEW_UPDATE, data);
+                    this._postToFrame(MESSAGE_TYPES.PRINT_PREVIEW_UPDATE, this._withPrintCenter(data));
                 }
             };
             $(document).on(
@@ -252,6 +260,22 @@
                 $(document).off('mapbender.coordinatesutility.deactivate', this.deactivateCoordinatesUtilityProxy);
             }
             this.printPreviewActive = false;
+        }
+
+        // The 3D frame must start on the 2D print frame, not on its own last screen position.
+        _withPrintCenter(settings) {
+            const feature = this.printElement && this.printElement.feature;
+            if (!settings || !feature) {
+                return settings;
+            }
+            const model = this.mbMap.model;
+            const center = model.getFeatureCenter(feature);
+            const center84 = Mapbender.mapEngine.transformCoordinate(
+                {x: center[0], y: center[1]},
+                model.getCurrentProjectionCode(),
+                'EPSG:4326'
+            );
+            return {...settings, center: [center84.x, center84.y]};
         }
 
         _handleFrameLoad() {

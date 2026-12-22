@@ -3,6 +3,7 @@ body {
 }
 
 /* !important: deck.gl sets an inline cursor on the shared canvas while hovering pickable layers. */
-.mapbender-ruler-active {
+.mapbender-ruler-active,
+.mapbender-coordinates-active {
   cursor: crosshair !important;
 }

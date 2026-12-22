@@ -4,13 +4,14 @@ import Ml3DTileLayer from "../lib/Ml3DTilesLayer";
 import type { Tile3D } from "@loaders.gl/tiles";
 import type { Color } from "@deck.gl/core";
 import { Box, Typography, Divider, Paper } from "@mui/material";
-import { useMessage, usePostMessage } from "../context/MessageContext";
+import { usePostMessage } from "../context/MessageContext";
 import { MESSAGE_TYPES } from "../context/messageProtocol";
+import { useMapInteraction } from "../context/MapInteractionContext";
 import { getBuildingFeatureColor } from "../config/layers";
 import type { BuildingSource, RGBColor } from "../config/layers";
 import type { LayerStatusHandler } from "./ConfiguredLayers";
 
-type Props = { source: BuildingSource; onStatus: LayerStatusHandler; rulerActive: boolean };
+type Props = { source: BuildingSource; onStatus: LayerStatusHandler };
 
 const deckColor = (color: RGBColor, alpha: number): Color => [
   color[0],
@@ -19,10 +20,10 @@ const deckColor = (color: RGBColor, alpha: number): Color => [
   Math.round(alpha * 255),
 ];
 
-export default function BuildingTilesLayer({ source, onStatus, rulerActive }: Props) {
+export default function BuildingTilesLayer({ source, onStatus }: Props) {
 
   const [colorVersion, setColorVersion] = useState(0);
-  const [featureInfoActive, setFeatureInfoActive] = useState(true); //TODO: recieve an initial message when starting the 3d app
+  const { activeTool, featureInfoActive, featureInfoDismissVersion } = useMapInteraction();
   const postMessage = usePostMessage();
   const selectedRef = useRef<string | null>(null);
   const [selectedProps, setSelectedProps] = useState<Record<
@@ -34,21 +35,18 @@ export default function BuildingTilesLayer({ source, onStatus, rulerActive }: Pr
     setColorVersion((version) => version + 1);
   }, [source.style]);
 
-  useMessage(MESSAGE_TYPES.UPDATE_FEATUREINFO_STATE, (active) => {
-    //console.log("[3DView] UPDATE_FEATUREINFO_STATE", active);
-    setFeatureInfoActive(active === true);
-    if (active !== true) {
-      selectedRef.current = null;
-      setSelectedProps(null);
-      setColorVersion((version) => version + 1);
-    }
-  });
-
-  useMessage(MESSAGE_TYPES.FEATURE_INFO_DISMISS, () => {
+  useEffect(() => {
+    if (featureInfoActive) return;
     selectedRef.current = null;
     setSelectedProps(null);
     setColorVersion((version) => version + 1);
-  });
+  }, [featureInfoActive]);
+
+  useEffect(() => {
+    selectedRef.current = null;
+    setSelectedProps(null);
+    setColorVersion((version) => version + 1);
+  }, [featureInfoDismissVersion]);
 
   const getFeatureColor = useCallback(
     (featureId: number, tile: Tile3D): Color => {
@@ -60,7 +58,7 @@ export default function BuildingTilesLayer({ source, onStatus, rulerActive }: Pr
   );
 
   const onClick = useCallback((info: unknown) => {
-    if (rulerActive || featureInfoActive !== true) return;
+    if (activeTool !== "featureInfo") return;
 
     const pickInfo = info as Enhanced3DTilePickingInfo;
     if (!pickInfo.picked) return;
@@ -86,7 +84,7 @@ export default function BuildingTilesLayer({ source, onStatus, rulerActive }: Pr
       );
       setColorVersion((v) => v + 1);
     }
-  }, [source.id, source.style.buildingIdProperty, featureInfoActive, postMessage, rulerActive]);
+  }, [source.id, source.style.buildingIdProperty, activeTool, postMessage]);
   return (
     <>
       <Ml3DTileLayer
@@ -95,7 +93,7 @@ export default function BuildingTilesLayer({ source, onStatus, rulerActive }: Pr
         data={source.url}
         opacity={source.opacity}
         onError={(error) => { onStatus(source, "error", error.message); return true; }}
-        pickable={featureInfoActive || rulerActive}
+        pickable={activeTool !== null}
         getFeatureColor={getFeatureColor}
         onClick={ onClick }
         updateTrigger={colorVersion}
