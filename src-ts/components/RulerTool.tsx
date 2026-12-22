@@ -2,7 +2,7 @@ import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { COORDINATE_SYSTEM, type Color, type Deck, type Layer } from "@deck.gl/core";
 import type { Texture } from "@luma.gl/core";
 import { PathStyleExtension } from "@deck.gl/extensions";
-import { IconLayer, PathLayer, ScatterplotLayer, SolidPolygonLayer } from "@deck.gl/layers";
+import { IconLayer, PathLayer, PointCloudLayer, ScatterplotLayer, SolidPolygonLayer, type PointCloudLayerProps } from "@deck.gl/layers";
 import { DeckGlContext } from "@mapcomponents/deck-gl";
 import type { Map, MapMouseEvent } from "maplibre-gl";
 import polylabel from "polylabel";
@@ -17,11 +17,13 @@ import { useMeshMeasurement } from "../context/MeshMeasurementContext";
 import MeasurementScenegraphLayer from "../lib/MeasurementScenegraphLayer";
 
 type ScreenPoint = { x: number; y: number };
+type PointCloudTarget = Pick<PointCloudLayerProps, "pointSize" | "sizeUnits" | "antialiasing">;
 type PlacedPoint = {
   point: RulerMeasuredPoint;
   snappedIndex: number | null;
   meshTarget?: MeshSnapTarget;
   meshSurface?: boolean;
+  pointCloudTarget?: PointCloudTarget;
 };
 type AreaLabel = { position: RulerPoint };
 type LabelImage = { canvas: HTMLCanvasElement; width: number; height: number; cssHeight: number };
@@ -138,6 +140,7 @@ export default function RulerTool({
   const [preview, setPreview] = useState<RulerMeasuredPoint | null>(null);
   const [meshTarget, setMeshTarget] = useState<MeshSnapTarget | null>(null);
   const [meshSurface, setMeshSurface] = useState(false);
+  const [pointCloudTarget, setPointCloudTarget] = useState<PointCloudTarget | null>(null);
   const [finished, setFinished] = useState(false);
   const pointsRef = useRef<RulerMeasuredPoint[]>([]);
   const finishedRef = useRef(false);
@@ -179,12 +182,13 @@ export default function RulerTool({
     if (!map || !options) return null;
     const deck = getDeck(map);
     const viewport = deck?.getViewports()[0];
-    const { layerIds, pointCloudLayerIds } = layerIdsRef.current;
+    const { layerIds } = layerIdsRef.current;
     const committed = pointsRef.current;
     let coordinate: number[] | undefined;
     let groundEstimate = false;
     let meshTarget: MeshSnapTarget | undefined;
     let meshSurface = false;
+    let pointCloudTarget: PointCloudTarget | undefined;
 
     if (shiftKey && committed.length > 0) {
       const last = committed[committed.length - 1].coordinate;
@@ -215,22 +219,19 @@ export default function RulerTool({
         if (nearby?.sourceLayer instanceof MeasurementScenegraphLayer) picked = nearby;
       }
       if (picked?.picked) {
-        coordinate = picked.layer && pointCloudLayerIds.includes(picked.layer.id)
+        const isPointCloud = picked.sourceLayer instanceof PointCloudLayer;
+        coordinate = isPointCloud
           ? getPointCloudCoordinate(picked)
           : picked.coordinate?.length === 3 ? picked.coordinate : undefined;
+        if (coordinate && picked.sourceLayer instanceof PointCloudLayer) {
+          const { pointSize, sizeUnits, antialiasing } = picked.sourceLayer.props;
+          pointCloudTarget = { pointSize, sizeUnits, antialiasing };
+        }
         if (meshMeasurementRef.current && picked.sourceLayer instanceof MeasurementScenegraphLayer && viewport) {
           meshSurface = true;
           meshTarget = pickMeshEdge(deck, picked.sourceLayer.context.device, layerIds, screen);
           if (meshTarget) coordinate = meshTarget.coordinate;
         }
-      } else if (pointCloudLayerIds.length > 0) {
-        const nearby = deck.pickObject({
-          x: screen.x,
-          y: screen.y,
-          radius: SNAP_RADIUS_PX,
-          layerIds: pointCloudLayerIds,
-        });
-        if (nearby?.picked) coordinate = getPointCloudCoordinate(nearby);
       }
     }
 
@@ -254,7 +255,7 @@ export default function RulerTool({
       });
     }
     if (snappedIndex !== null) return { point: committed[snappedIndex], snappedIndex };
-    return { point: makePoint(coordinate, groundEstimate), snappedIndex: null, meshTarget, meshSurface };
+    return { point: makePoint(coordinate, groundEstimate), snappedIndex: null, meshTarget, meshSurface, pointCloudTarget };
   };
 
   useEffect(() => {
@@ -263,6 +264,7 @@ export default function RulerTool({
       setPreview(null);
       setMeshTarget(null);
       setMeshSurface(false);
+      setPointCloudTarget(null);
       setDrawingFinished(false);
       postText("");
     };
@@ -290,6 +292,7 @@ export default function RulerTool({
         setPreview(resolved.point);
         setMeshTarget(resolved.meshTarget ?? null);
         setMeshSurface(Boolean(resolved.meshSurface));
+        setPointCloudTarget(resolved.pointCloudTarget ?? null);
         publishText(pointsRef.current, resolved.point);
       });
     };
@@ -316,6 +319,7 @@ export default function RulerTool({
       if (!resolved) return;
       setMeshTarget(null);
       setMeshSurface(Boolean(resolved.meshSurface));
+      setPointCloudTarget(resolved.pointCloudTarget ?? null);
       if (options.type === "area" && resolved.snappedIndex === 0 && pointsRef.current.length >= 3) {
         setPreview(null);
         setDrawingFinished(true);
@@ -339,6 +343,7 @@ export default function RulerTool({
       lastRightClick = null;
       setPreview(null);
       setMeshTarget(null);
+      setPointCloudTarget(null);
       setDrawingFinished(true);
       publishText(pointsRef.current, null);
     };
@@ -443,7 +448,7 @@ export default function RulerTool({
       ? renderLabelImage(formatArea(calculatePolygonArea(ring), options.precision), options.fontSize, options.fontColor)
       : null;
     const activeMeshTarget = meshMeasurement ? meshTarget : null;
-    const target = activeMeshTarget ? undefined : preview?.coordinate;
+    const target = activeMeshTarget || pointCloudTarget ? undefined : preview?.coordinate;
     const floor: RulerPoint | null = target && !(meshMeasurement && meshSurface)
       ? [target[0], target[1], map?.queryTerrainElevation({ lng: target[0], lat: target[1] }) ?? 0]
       : null;
@@ -526,6 +531,15 @@ export default function RulerTool({
         billboard: true,
         radiusUnits: "pixels",
       }),
+      new PointCloudLayer<RulerPoint>({
+        ...overlayProps,
+        ...pointCloudTarget,
+        id: "mapbender-ruler-pointcloud-target",
+        data: pointCloudTarget && drawingPreview ? [drawingPreview] : [],
+        getPosition: (datum) => datum,
+        getColor: strokeColor,
+        material: false,
+      }),
       new PathLayer<RulerPoint[]>({
         ...meshPreviewProps,
         id: "mapbender-ruler-mesh-edge",
@@ -567,7 +581,7 @@ export default function RulerTool({
         textureParameters: { minFilter: "nearest", magFilter: "nearest", mipmapFilter: "none" },
       })] : []),
     ];
-  }, [finished, map, options, points, preview, meshMeasurement, meshSurface, meshTarget]);
+  }, [finished, map, options, points, preview, meshMeasurement, meshSurface, meshTarget, pointCloudTarget]);
 
   useEffect(() => {
     if (rulerLayers.length === 0) return;
