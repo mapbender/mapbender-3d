@@ -1,3 +1,4 @@
+import type { Viewport } from "@deck.gl/core";
 import { Ellipsoid } from "@math.gl/geospatial";
 
 export type RulerPoint = [longitude: number, latitude: number, height: number];
@@ -14,6 +15,38 @@ export type RulerLineMeasurement = {
   total3d: number;
   totalHorizontal: number;
 };
+
+export function getVerticalRulerPoint(
+  viewport: Viewport,
+  anchor: RulerPoint,
+  screen: { x: number; y: number },
+): RulerPoint {
+  const base = viewport.project(anchor);
+  const raised = viewport.project([anchor[0], anchor[1], anchor[2] + 1]);
+  const verticalX = raised[0] - base[0];
+  const verticalY = raised[1] - base[1];
+  const verticalLengthSquared = verticalX * verticalX + verticalY * verticalY;
+  if (verticalLengthSquared < 1e-12) return [...anchor];
+
+  const offset = ((screen.x - base[0]) * verticalX + (screen.y - base[1]) * verticalY)
+    / verticalLengthSquared;
+  const screenX = base[0] + offset * verticalX;
+  const screenY = base[1] + offset * verticalY;
+  const near = viewport.projectPosition(viewport.unproject([screenX, screenY, -1]));
+  const far = viewport.projectPosition(viewport.unproject([screenX, screenY, 1]));
+  const origin = viewport.projectPosition(anchor);
+  const directionX = far[0] - near[0];
+  const directionY = far[1] - near[1];
+  const horizontalLengthSquared = directionX * directionX + directionY * directionY;
+  if (horizontalLengthSquared < 1e-20) return [...anchor];
+
+  const distance = ((origin[0] - near[0]) * directionX + (origin[1] - near[1]) * directionY)
+    / horizontalLengthSquared;
+  const height = viewport.unprojectPosition([
+    origin[0], origin[1], near[2] + distance * (far[2] - near[2]),
+  ])[2];
+  return [anchor[0], anchor[1], Number.isFinite(height) ? height : anchor[2]];
+}
 
 function dot(left: LocalRulerPoint, right: LocalRulerPoint): number {
   return left[0] * right[0] + left[1] * right[1] + left[2] * right[2];

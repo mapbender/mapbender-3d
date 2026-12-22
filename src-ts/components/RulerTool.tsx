@@ -9,7 +9,7 @@ import polylabel from "polylabel";
 import type { RulerOptionsPayload } from "../context/messageProtocol";
 import { parseColor } from "../utils/parseColor";
 import { formatArea } from "../utils/rulerFormat";
-import { calculatePolygonArea, type RulerPoint } from "../utils/rulerGeometry";
+import { calculatePolygonArea, getVerticalRulerPoint, type RulerPoint } from "../utils/rulerGeometry";
 import { buildRulerHtml, type RulerMeasuredPoint } from "../utils/rulerHtml";
 import { getPointCloudCoordinate, type MeshSnapTarget } from "../utils/rulerPicking";
 import { pickMeshEdge, releaseMeshEdgePicking } from "../utils/meshEdgePicking";
@@ -207,18 +207,7 @@ export default function RulerTool({
 
     if (shiftKey && committed.length > 0) {
       const last = committed[committed.length - 1].coordinate;
-      if (viewport) {
-        const base = viewport.project(last);
-        const raised = viewport.project([last[0], last[1], last[2] + 100]);
-        const verticalX = raised[0] - base[0];
-        const verticalY = raised[1] - base[1];
-        const verticalLengthSquared = verticalX * verticalX + verticalY * verticalY;
-        const heightDelta = verticalLengthSquared > 0
-          ? ((screen.x - base[0]) * verticalX + (screen.y - base[1]) * verticalY) * 100 / verticalLengthSquared
-          : 0;
-        coordinate = [last[0], last[1], last[2] + heightDelta];
-      }
-      coordinate ??= last;
+      coordinate = viewport ? getVerticalRulerPoint(viewport, last, screen) : last;
     } else if (deck && layerIds.length > 0) {
       let picked = deck.pickObject({
         x: screen.x,
